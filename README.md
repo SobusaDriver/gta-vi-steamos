@@ -8,6 +8,7 @@ Runbook y script de automatización para ejecutar GTA VI (dump/recompilación Xb
 
 - [`GTA-VI-STEAMOS.md`](GTA-VI-STEAMOS.md) — documento completo: contexto, hardware, requisitos, decisiones y porqués, procedimiento fase a fase, optimizaciones para RDNA2/Steam Deck, integración Steam/Decky, troubleshooting y estado.
 - [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh) — automatización en la Deck (usuario `deck`, sin `sudo`) con el magnet del repack FitGirl #7381 incluido.
+- [`launch-repack-installer.sh`](launch-repack-installer.sh) — lanza el instalador GUI `setup.exe` de FitGirl con umu + Proton en Modo Escritorio.
 - [`PENGVIN-LICENSE`](PENGVIN-LICENSE) y [`PENGVIN-THIRD-PARTY.md`](PENGVIN-THIRD-PARTY.md) — licencia GPL-3.0-or-later y avisos de terceros del runtime PengVIn.
 
 ## Release del binario
@@ -69,3 +70,16 @@ Flags: `--stage`, `--wait-download`, `--clean-repack`, `--keep-boxes`, `--force`
 ## Hardware de referencia
 
 SteamOS 3.9.10, AMD Ryzen Z2 Go (RDNA2 Rembrandt), 16 GB RAM compartida, NVMe 941 GB, Mesa 26.2 RADV. Requiere ~356 GB de espacio libre en el pico (repack 147,4 GiB + instalado 208,8 GiB) antes de borrar el repack.
+
+
+## Instalador del repack (manual, GUI)
+
+Cuando la descarga esté al 100 %, en la Deck pasa a **Modo Escritorio** y ejecuta en Konsole:
+
+```bash
+bash ~/Games/GTAVI/scripts/launch-repack-installer.sh
+```
+
+- Usa `umu-run` + `Proton - Experimental` (fallback `proton-fsr4-lite`) con prefijo desechable `~/Games/umu/gtavi-installer`.
+- En el instalador elige como destino `Z:\home\deck\Games\GTAVI` (debe quedar `~/Games/GTAVI/game/game_scarlett_master.exe`).
+- Luego: `bash ~/Games/GTAVI/scripts/gta-vi-steamos-setup.sh --stage finish --clean-repack` para borrar `parts/` y validar PengVIn.

@@ -1,6 +1,6 @@
 # GTA VI (Xbox Series Recompile) en SteamOS — Runbook completo
 
-> **Estado del documento:** 30 dic 2026. PengVIn **0.3.3 compilado en Ubuntu 24.04, verificado y corriendo nativo en SteamOS** (`pengvin 0.3.3`), FSR 4 instalado y config de RDNA2 aplicada. Queda esperar la descarga (**~55 %**, ETA ~20–30 min) e instalar el repack. Automatización en [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh). Repo: `SobusaDriver/gta-vi-steamos` (privado).
+> **Estado del documento:** 30 dic 2026. PengVIn **0.3.3 compilado en Ubuntu 24.04, verificado y corriendo nativo en SteamOS** (`pengvin 0.3.3`), FSR 4 instalado y config de RDNA2 aplicada. Descarga completada al 100 %; queda instalar el repack (`setup.exe` en Modo Escritorio) y finalizar. Automatización en [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh). Repo: `SobusaDriver/gta-vi-steamos` (privado).
 >
 > **Aviso legal:** este runbook asume que usas una copia de GTA VI que posees legalmente. El repack de FitGirl, Americas Launcher/ViceLauncher/PengVIn y los recompiladores son proyectos comunitarios de terceros; Rockstar no ha publicado versión PC/Linux oficial a la fecha. Úsalo bajo tu responsabilidad y la ley de tu país.
 
@@ -39,7 +39,7 @@
 |---|---|
 | Espacio liberado | ✅ De 336 GB a **395–396 GB libres** (se borraron 61 GB de juegos) |
 | Transmission | ✅ 4.1.5 instalado, daemon activo (`systemd --user`), configurado, RPC probado |
-| Descarga | ⏳ **~55 %** (87,2 GB de 158,3 GB), ~51 MB/s, ETA ~23 min; los 148 GiB ya están preasignados en `parts/` |
+| Descarga | ✅ **100 %** (158,3 GB / 147,4 GiB), torrent en seeding (pausar seeding durante la instalación); `parts/` contiene `fg-01..06.bin` + `setup.exe` |
 | Decky | ✅ Actualizado a **v4.0.0** (servicio activo); falta confirmar UI tras reiniciar Steam |
 | Radicle + Rustup | ✅ En `$HOME`; seed oficial caído → fallback HTTPS firmado de oak |
 | Fuente PengVIn | ✅ Clonada en `~/Games/GTAVI/PengVIn`, HEAD `868b0c824a88` |
@@ -310,7 +310,11 @@ distrobox rm -f pengvin
 ### Fase 4 — Instalar el repack (pendiente: al 100 % de descarga)
 
 1. Verificar `-l` al 100 % y que no haya errores de hash.
-2. Instalar **en la Deck** con instalador FitGirl (`setup-alt.exe` recomendado: usa el destino para temporales) bajo **umu/`proton-fsr4-lite`** o Steam Proton, en un prefijo desechable:
+2. Instalar **en la Deck** con instalador FitGirl (`setup.exe`; `setup-alt.exe`/variante alt si hay problemas de espacio temporal) bajo **umu + Proton Experimental** en un prefijo desechable. Helper incluido (ejecutar en Konsole dentro de Modo Escritorio):
+   ```bash
+   bash ~/Games/GTAVI/scripts/launch-repack-installer.sh
+   ```
+   Elige destino `Z:\\home\\deck\\Games\\GTAVI`. Detalles:
    - Carpeta destino: `~/Games/GTAVI/` → debe quedar `~/Games/GTAVI/game/game_scarlett_master.exe`.
    - `setup.exe`/`setup-alt.exe` pide ≥8 GB libres de RAM; en Deck esperar **3–5 h**.
    - Alternativa: instalar en un PC Windows/Linux y copiar solo `~/Games/GTAVI/game/` (208,8 GB) por `rsync`.
@@ -472,8 +476,8 @@ Config base: copiar `config.example.toml` del repo a `~/.config/PengVIn/config.t
 - Script `gta-vi-steamos-setup.sh` con magnet y repo GitHub privado (`SobusaDriver/gta-vi-steamos`).
 
 ### En curso / pendiente ⏳
-1. Esperar descarga al 100 % (~56 min restantes al corte, **39,2 %**, ~28,6 MB/s).
-2. Instalar repack con `setup-alt.exe` bajo umu/Proton; verificar `game/game_scarlett_master.exe`; integrity check.
+1. ~~Esperar descarga al 100 %~~ ✅ (158,3 GB completados; torrent en seeding).
+2. En Modo Escritorio: `bash ~/Games/GTAVI/scripts/launch-repack-installer.sh` → destino `Z:\\home\\deck\\Games\\GTAVI`; verificar `game/game_scarlett_master.exe`; integrity check.
 3. `bash gta-vi-steamos-setup.sh --stage finish --clean-repack` → borra `parts/` + prefijo (~148 GiB) y valida config; confirmar ~208,8 GiB solo de juego.
 4. Primer arranque de `pengvin gui` (warm-up de shaders 10+ min); probar en portátil y dock; ajustar FSR/FG en el menú de pausa si hace falta.
 5. **Opcional:** shortcut de Game Mode para la WebUI de Transmission; artwork con SteamGridDB; desinstalar Transmission Flatpak y los 981 MiB de `.var/app` al terminar (`flatpak uninstall --user com.transmissionbt.Transmission`).
