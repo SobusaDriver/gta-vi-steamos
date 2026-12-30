@@ -9,6 +9,7 @@ Runbook y script de automatización para ejecutar GTA VI (dump/recompilación Xb
 - [`GTA-VI-STEAMOS.md`](GTA-VI-STEAMOS.md) — documento completo: contexto, hardware, requisitos, decisiones y porqués, procedimiento fase a fase, optimizaciones para RDNA2/Steam Deck, integración Steam/Decky, troubleshooting y estado.
 - [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh) — automatización en la Deck (usuario `deck`, sin `sudo`) con el magnet del repack FitGirl #7381 incluido.
 - [`launch-repack-installer.sh`](launch-repack-installer.sh) — lanza el instalador GUI `setup.exe` de FitGirl con umu + Proton en Modo Escritorio.
+- [`progress.sh`](progress.sh) — muestra el progreso de la instalación silenciosa por SSH o en Konsole (tamaño de `game/`, %, velocidad, ETA, estado del watcher).
 - [`PENGVIN-LICENSE`](PENGVIN-LICENSE) y [`PENGVIN-THIRD-PARTY.md`](PENGVIN-THIRD-PARTY.md) — licencia GPL-3.0-or-later y avisos de terceros del runtime PengVIn.
 
 ## Release del binario
@@ -83,3 +84,25 @@ bash ~/Games/GTAVI/scripts/launch-repack-installer.sh
 - Usa `umu-run` + `Proton - Experimental` (fallback `proton-fsr4-lite`) con prefijo desechable `~/Games/umu/gtavi-installer`.
 - En el instalador elige como destino `Z:\home\deck\Games\GTAVI` (debe quedar `~/Games/GTAVI/game/game_scarlett_master.exe`).
 - Luego: `bash ~/Games/GTAVI/scripts/gta-vi-steamos-setup.sh --stage finish --clean-repack` para borrar `parts/` y validar PengVIn.
+
+
+## Ver el progreso de la instalación
+
+El instalador corre silencioso (sin ventana en la pantalla de la Deck). Para verlo:
+
+```bash
+# Foto puntual desde la Mac
+ssh deck@steamdeck.local 'bash ~/Games/GTAVI/scripts/progress.sh'
+
+# En directo desde la Mac (refresca cada 15 s; Ctrl-C para salir)
+ssh -t deck@steamdeck.local 'bash ~/Games/GTAVI/scripts/progress.sh --watch 15'
+
+# En la Deck (Modo Escritorio -> Konsole)
+bash ~/Games/GTAVI/scripts/progress.sh --watch 15
+
+# Logs
+tail -f ~/Games/GTAVI/logs/finalize.log
+tail -f ~/Games/GTAVI/logs/repack-install.log
+```
+
+La estimación de % usa **208,8 GiB** como tamaño final y el tamaño de `game/`; el instalador no expone un log de progreso propio (Inno log solo registra el wrapper inicial).

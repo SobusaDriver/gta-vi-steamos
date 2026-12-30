@@ -314,7 +314,7 @@ distrobox rm -f pengvin
    ```bash
    bash ~/Games/GTAVI/scripts/launch-repack-installer.sh
    ```
-   Elige destino `Z:\\home\\deck\\Games\\GTAVI`. Detalles:
+   Elige destino `Z:\\home\\deck\\Games\\GTAVI`. Si corre en silencio (`install-repack-silent.sh`) no hay ventana: ver progreso con `progress.sh` (sección 5.7). Detalles:
    - Carpeta destino: `~/Games/GTAVI/` → debe quedar `~/Games/GTAVI/game/game_scarlett_master.exe`.
    - `setup.exe`/`setup-alt.exe` pide ≥8 GB libres de RAM; en Deck esperar **3–5 h**.
    - Alternativa: instalar en un PC Windows/Linux y copiar solo `~/Games/GTAVI/game/` (208,8 GB) por `rsync`.
