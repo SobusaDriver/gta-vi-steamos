@@ -50,7 +50,7 @@ scp dist/pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39 deck@steamdeck.local:
 - **PengVIn:** binario **417.307.896 bytes ≈ 398 MiB** (una versión instalada en `~/.local/share/PengVIn/versions/...`) + DLLs FSR 4/FG **~70 MiB** en `deps/fsr4` + config (~1 KB). La caché de shaders (`~/.cache/PengVIn/`, tope por defecto 16 GiB en `run.shader_cache`) crece durante el warm-up y puede sumar varios GiB.
 - **Total final con PengVIn** tras borrar el repack: **≈209,3 GiB** (~224,6 GB decimales) + caché de shaders + saves. Pico durante la instalación: ~356 GiB (repack + juego a la vez).
 
-## Uso rápido (en la Steam Deck)
+## Uso rápido (en la Legion Go S con SteamOS)
 
 ```bash
 # Copiar desde tu Mac
@@ -70,7 +70,7 @@ Flags: `--stage`, `--wait-download`, `--clean-repack`, `--keep-boxes`, `--force`
 
 ## Hardware de referencia
 
-SteamOS 3.9.10, AMD Ryzen Z2 Go (RDNA2 Rembrandt), 16 GB RAM compartida, NVMe 941 GB, Mesa 26.2 RADV. Requiere ~356 GB de espacio libre en el pico (repack 147,4 GiB + instalado 208,8 GiB) antes de borrar el repack.
+Lenovo **Legion Go S 8ARP1 (SteamOS)**: Ryzen Z2 Go (4C/8T, 3,0→4,3 GHz, 2 MB L2 + 8 MB L3, RDNA2 Rembrandt), 16 GB LPDDR5x-6400, 1 TB M.2 2242, pantalla 8" IPS 1920x1200 120 Hz VRR, batería 55,5 Wh, cargador 65 W USB-C PD 3.0, 2x USB4 40 Gbps, Wi-Fi 6E RZ616. Requiere ~356 GiB libres en el pico (repack 147,4 GiB + instalado 208,8 GiB).
 
 
 ## Instalador del repack (manual, GUI)

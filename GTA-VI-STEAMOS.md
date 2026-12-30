@@ -58,13 +58,15 @@
 | Dato | Valor |
 |---|---|
 | Host | `steamdeck.local` / `192.168.18.26` (usuario `deck`, SSH por clave) |
+| Equipo | **Lenovo Legion Go S 8ARP1 (SteamOS)** — pantalla 8" IPS WUXGA 1920x1200 120 Hz VRR, 500 nits, táctil; batería 55,5 Wh; cargador **65 W USB-C PD 3.0**; **2x USB4 40 Gbps** (PD 3.0 + DP 1.4); microSD; 3,5 mm; Wi-Fi 6E RZ616; ~730 g |
 | SO | SteamOS 3.9.10, build `20261217.1`, glibc **2.43** |
 | Kernel | `7.2.15-valve-stable3.9-3-1-neptune-72-g113d0e79f3b2` |
-| CPU | AMD **Ryzen Z2 Go** (Zen 2/3, 4 núcleos / 8 hilos, **AVX2** ✓) |
+| CPU | AMD **Ryzen Z2 Go** (4 núcleos / 8 hilos, 3,0 GHz base → **4,3 GHz** max PSREF; observado 4,37 GHz; 2 MB L2 + 8 MB L3; **AVX2** ✓) |
 | GPU | RDNA2 integrada — `AMD Ryzen Z2 Go (RADV REMBRANDT)` |
 | Vulkan | 1.4.350, Mesa **26.2.0-devel** (`vulkan-radeon`), `mesa` 26.1.2 |
-| RAM | 16 GB unificados (14 GiB visibles) + zram 7,5 G |
-| Disco | NVMe 941 GB (`/home` en p7/nvme0n1p8) |
+| RAM | 16 GB LPDDR5x-6400 soldados (14 GiB visibles) + zram 7,5 G |
+| TDP / modos | Legion Go S: Quiet 10 W, Balance 15 W, Performance 30 W, **Custom 5–40 W** (Quick Access + Y en Game Mode; TDP Limit en el menú de rendimiento) |
+| Disco | 1 TB M.2 2242 PCIe 4.0 x4 (941 GiB visibles; `/home` en nvme0n1p8) |
 | Red | Wi-Fi 5 GHz 160 MHz (“LALLEMAND 5G”), enlace 1921 Mbit/s, -40 dBm; internet picos ~900 Mbps |
 | Preinstalado por Valve | `distrobox`, `podman`, `flatpak`, `git`, `glslangValidator`, `unrar`, `7z`, `umu`, `proton-fsr4-lite`, Decky plugins |
 | Decky | v4.0.0 (antes v3.3.1), servicio de sistema `plugin_loader.service` |
