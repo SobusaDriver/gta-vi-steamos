@@ -8,6 +8,25 @@ Runbook y script de automatización para ejecutar GTA VI (dump/recompilación Xb
 
 - [`GTA-VI-STEAMOS.md`](GTA-VI-STEAMOS.md) — documento completo: contexto, hardware, requisitos, decisiones y porqués, procedimiento fase a fase, optimizaciones para RDNA2/Steam Deck, integración Steam/Decky, troubleshooting y estado.
 - [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh) — automatización en la Deck (usuario `deck`, sin `sudo`) con el magnet del repack FitGirl #7381 incluido.
+- [`PENGVIN-LICENSE`](PENGVIN-LICENSE) y [`PENGVIN-THIRD-PARTY.md`](PENGVIN-THIRD-PARTY.md) — licencia GPL-3.0-or-later y avisos de terceros del runtime PengVIn.
+
+## Release del binario
+
+Release: tag `pengvin-0.3.3-868b0c824a88` (repo privado).
+
+- Asset: `pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39` (ELF x86-64, 417.307.896 bytes)
+- Construido desde el commit firmado `868b0c824a88fde6517187d9b02a0397a2e3ffbc` (PengVIn 0.3.3 hotfix, `rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b`) en contenedor `ubuntu:24.04` (glibc 2.39, Rust 1.100.1) para correr en SteamOS 3.9.10 (glibc 2.43) tras el fallo del build Arch (glibc 2.44).
+- Verificado en la Deck: `pengvin 0.3.3` arranca nativo sobre SteamOS / RADV RDNA2.
+- SHA-256: `d5bd76fd75ee943f96dfc279726cd7caacb527da93c9f1228f7e46c10ca496fc`
+- Licencia: GPL-3.0-or-later (ver `PENGVIN-LICENSE`). Código fuente en el commit indicado del repo Radicle de PengVIn.
+
+Instalación manual (con el checkout fuente en `~/Games/GTAVI/PengVIn`):
+
+```bash
+sha256sum -c pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39.sha256
+chmod +x pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39
+./pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39 install --source ~/Games/GTAVI/PengVIn
+```
 
 ## Uso rápido (en la Steam Deck)
 
