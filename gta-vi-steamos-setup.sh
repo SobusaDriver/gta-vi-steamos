@@ -321,7 +321,7 @@ INNER
     die 'El binario compilado no arranca en SteamOS (¿glibc más nueva?). Revisa la imagen del contenedor.'
   fi
   log 'Binario compatible con SteamOS; instalando versión + shortcut...'
-  "$built" install --source "$SRC_DIR" --staged || "$built" install --source "$SRC_DIR"
+  "$built" install --source "$SRC_DIR"
 
   [ -x "$PV_BIN" ] || die "No se instaló $PV_BIN"
   "$PV_BIN" --version
