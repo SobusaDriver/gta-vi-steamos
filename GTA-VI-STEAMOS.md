@@ -1,6 +1,6 @@
 # GTA VI (Xbox Series Recompile) en SteamOS — Runbook completo
 
-> **Estado del documento:** 30 dic 2026. PengVIn **0.3.3 compilado en Ubuntu 24.04, verificado y corriendo nativo en SteamOS** (`pengvin 0.3.3`), FSR 4 instalado y config de RDNA2 aplicada. Queda esperar la descarga (**39,2 %**, ~56 min) e instalar el repack. Automatización en [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh). Repo: `SobusaDriver/gta-vi-steamos` (privado).
+> **Estado del documento:** 30 dic 2026. PengVIn **0.3.3 compilado en Ubuntu 24.04, verificado y corriendo nativo en SteamOS** (`pengvin 0.3.3`), FSR 4 instalado y config de RDNA2 aplicada. Queda esperar la descarga (**~55 %**, ETA ~20–30 min) e instalar el repack. Automatización en [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh). Repo: `SobusaDriver/gta-vi-steamos` (privado).
 >
 > **Aviso legal:** este runbook asume que usas una copia de GTA VI que posees legalmente. El repack de FitGirl, Americas Launcher/ViceLauncher/PengVIn y los recompiladores son proyectos comunitarios de terceros; Rockstar no ha publicado versión PC/Linux oficial a la fecha. Úsalo bajo tu responsabilidad y la ley de tu país.
 
@@ -39,7 +39,7 @@
 |---|---|
 | Espacio liberado | ✅ De 336 GB a **395–396 GB libres** (se borraron 61 GB de juegos) |
 | Transmission | ✅ 4.1.5 instalado, daemon activo (`systemd --user`), configurado, RPC probado |
-| Descarga | ⏳ **39,2 %** (62,1 GB de 158,3 GB), ~28,6 MB/s, ETA ~56 min; los 148 GiB ya están preasignados en `parts/` |
+| Descarga | ⏳ **~55 %** (87,2 GB de 158,3 GB), ~51 MB/s, ETA ~23 min; los 148 GiB ya están preasignados en `parts/` |
 | Decky | ✅ Actualizado a **v4.0.0** (servicio activo); falta confirmar UI tras reiniciar Steam |
 | Radicle + Rustup | ✅ En `$HOME`; seed oficial caído → fallback HTTPS firmado de oak |
 | Fuente PengVIn | ✅ Clonada en `~/Games/GTAVI/PengVIn`, HEAD `868b0c824a88` |
@@ -79,7 +79,9 @@
 - `flatpak update --user` (Heroic + runtimes) dejó **395 GB**.
 - Con descarga + build en marcha: **232 GiB libres** al último corte (681 GiB usados): `parts/` ya reserva 148 GiB (descarga al 25,9 %), `pv-u24` 4,7 GiB, `PengVIn/staging` 5,5 GiB, `containers` 492 MiB, `.var/app` 981 MiB.
 
-**Cálculo del pico:** 147,4 GiB de repack + 208,8 GiB instalados ≈ **356 GiB en el pico de instalación**. Con ~395 GiB libres tras borrar juegos quedaban ~39 GiB de margen; tras limpiar artefactos de compilación (~10 GB) quedarán ~33 GiB durante la instalación y ~180 GiB tras borrar `parts/`. Por eso se liberó espacio **antes** de empezar.
+**Cálculo del pico:** 147,4 GiB de repack + 208,8 GiB instalados ≈ **356 GiB en el pico de instalación**. Con ~395 GiB libres tras borrar juegos quedaban ~39 GiB de margen; al limpiar artefactos de compilación (~15 GiB) y partir de ~246 GiB libres, quedarán **~37 GiB** durante la instalación y **~185 GiB** tras borrar `parts/`.
+
+**Tamaños finales:** juego instalado **208,8 GiB** (~224 GB decimales) + PengVIn **~398 MiB** (1 versión, binario 417.307.896 B) + FSR4/FG **~70 MiB** + config ≈ **209,3 GiB**; aparte, la caché de shaders (`~/.cache/PengVIn`, tope 16 GiB por defecto) y saves.
 
 ---
 
@@ -360,7 +362,8 @@ bash gta-vi-steamos-setup.sh --stage finish --clean-repack
 ```
 
 - **Magnet incluido** en la variable `MAGNET` (hash `00d4fb…`). El script evita duplicar el torrent si ya está añadido.
-- Flags: `--stage`, `--wait-download`, `--clean-repack`, `--keep-boxes`, `--force`, `--min-free-gb N`.
+- Flags: `--stage`, `--wait-download`, `--clean-repack`, `--keep-boxes`, `--force`, `--force-build`, `--min-free-gb N`.
+- **Bundle prebuilt:** `--stage pengvin` comprueba primero si `~/.local/share/PengVIn/current/pengvin` ya tiene el SHA-256 del release (`d5bd76…`), o si existe el asset en `~/Games/GTAVI/` / `~/Games/GTAVI/releases/` / `$PENGVIN_PREBUILT`, o si `gh` autenticado puede descargarlo del release privado. Solo compila en local si no encuentra el bundle (o con `--force-build`).
 - `--stage all` = prep → torrent → pengvin → optimize → finish. El paso de `finish` espera a que instales el repack con el GUI (setup-alt.exe); si falta `game/game_scarlett_master.exe`, imprime las instrucciones y sale sin error.
 - El build usa el contenedor `pengvin-u24` (Ubuntu 24.04, glibc 2.39) para que el binario corra en SteamOS 2.43; al terminar borra `pengvin-u24`, el antiguo `pengvin` y los artefactos de compilación (`~/.local/share/pv-u24`, `~/.local/share/PengVIn/staging`, `~/.local/share/PengVIn/src`, ~10 GB) — salvo `--keep-boxes`.
 

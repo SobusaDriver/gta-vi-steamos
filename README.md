@@ -28,6 +28,26 @@ chmod +x pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39
 ./pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39 install --source ~/Games/GTAVI/PengVIn
 ```
 
+El stage `pengvin` del script **primero** busca el binario prebuilt y solo compila si no lo encuentra:
+1. Si `~/.local/share/PengVIn/current/pengvin` ya tiene el SHA-256 del release, sale sin hacer nada.
+2. Si existe el asset en `~/Games/GTAVI/`, `~/`, `~/Games/GTAVI/releases/` o `$PENGVIN_PREBUILT`, lo usa tras verificar el SHA-256.
+3. Si `gh` está instalado y autenticado, intenta `gh release download pengvin-0.3.3-868b0c824a88 --repo SobusaDriver/gta-vi-steamos --pattern pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39 --dir ~/Games/GTAVI/releases`.
+4. Si no hay bundle, compila localmente en `pengvin-u24` (Ubuntu 24.04). `--force-build` fuerza el build local.
+
+Para llevarte el asset a la Deck desde la Mac (repo privado):
+
+```bash
+gh release download pengvin-0.3.3-868b0c824a88 --repo SobusaDriver/gta-vi-steamos --dir dist
+scp dist/pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39 deck@steamdeck.local:~/Games/GTAVI/
+```
+
+## Pesos y espacio
+
+- **Repack descargado:** 147,4 GiB (`158,3 GB` decimales; 37 738 piezas de 4 MiB) — temporal, se borra al terminar la instalación.
+- **Juego instalado** (`~/Games/GTAVI/game/`): **208,8 GiB** (~224 GB decimales) según la ficha de FitGirl.
+- **PengVIn:** binario **417.307.896 bytes ≈ 398 MiB** (una versión instalada en `~/.local/share/PengVIn/versions/...`) + DLLs FSR 4/FG **~70 MiB** en `deps/fsr4` + config (~1 KB). La caché de shaders (`~/.cache/PengVIn/`, tope por defecto 16 GiB en `run.shader_cache`) crece durante el warm-up y puede sumar varios GiB.
+- **Total final con PengVIn** tras borrar el repack: **≈209,3 GiB** (~224,6 GB decimales) + caché de shaders + saves. Pico durante la instalación: ~356 GiB (repack + juego a la vez).
+
 ## Uso rápido (en la Steam Deck)
 
 ```bash

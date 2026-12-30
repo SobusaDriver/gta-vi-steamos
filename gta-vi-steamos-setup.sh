@@ -11,6 +11,7 @@
 #   --clean-repack         En finish: borra parts/ sin preguntar (destructivo)
 #   --keep-boxes           No borra los contenedores Distrobox al terminar el build
 #   --force                Continúa aunque falte espacio o falle una comprobación
+#   --force-build          Ignora el bundle prebuilt del release y compila localmente
 #   --min-free-gb <N>      Espacio libre mínimo antes de descargar (por defecto 360)
 #   -h, --help
 #
@@ -38,6 +39,10 @@ PENGVIN_RID='rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b'
 PENGVIN_BOX='pengvin-u24'
 PENGVIN_IMAGE='docker.io/library/ubuntu:24.04'
 PENGVIN_OLD_BOX='pengvin'
+GH_REPO='SobusaDriver/gta-vi-steamos'
+GH_TAG='pengvin-0.3.3-868b0c824a88'
+PENGVIN_ASSET='pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39'
+PENGVIN_SHA256='d5bd76fd75ee943f96dfc279726cd7caacb527da93c9f1228f7e46c10ca496fc'
 
 TR_APP='com.transmissionbt.Transmission'
 TR_CONFIG_DIR="$HOME/.config/transmission-daemon"
@@ -60,6 +65,7 @@ WAIT_DOWNLOAD=0
 CLEAN_REPACK=0
 KEEP_BOXES=0
 FORCE=0
+FORCE_BUILD=0
 MIN_FREE_GB=360
 
 # ---------------------------------------------------------------------------
@@ -267,12 +273,53 @@ PY
 # Fase 2: PengVIn (build compatible con glibc de SteamOS)
 # ---------------------------------------------------------------------------
 stage_pengvin() {
-  log 'Fase 2: PengVIn fuente + build Ubuntu 24.04 (glibc 2.39)'
+  log 'Fase 2: PengVIn (bundle prebuilt del release si existe; si no, build Ubuntu 24.04 glibc 2.39)'
+  mkdir -p "$BASE" "$SCRIPTS_DIR" "$LOGS_DIR"
+
+  # 1) ¿Ya está instalado exactamente el binario del release?
+  if [ -x "$PV_BIN" ] && [ "$(sha256sum "$PV_BIN" | awk '{print $1}')" = "$PENGVIN_SHA256" ]; then
+    log "PengVIn del release ya instalado y verificado (sha256 OK): $("$PV_BIN" --version 2>/dev/null || echo 'no ejecuta')"
+    return 0
+  fi
+
+  # 2) Bundle prebuilt local o descargable con gh autenticado (repo privado)
+  local prebuilt="" cand
+  for cand in "${PENGVIN_PREBUILT:-}" "$BASE/$PENGVIN_ASSET" "$HOME/$PENGVIN_ASSET" "$BASE/releases/$PENGVIN_ASSET"; do
+    [ -n "$cand" ] && [ -f "$cand" ] || continue
+    if [ "$(sha256sum "$cand" | awk '{print $1}')" = "$PENGVIN_SHA256" ]; then
+      prebuilt=$cand
+      break
+    fi
+    warn "Ignorando $cand: sha256 no coincide con el release."
+  done
+  if [ -z "$prebuilt" ] && [ "$FORCE_BUILD" -ne 1 ] && command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+    log "Descargando bundle prebuilt $GH_TAG con gh..."
+    mkdir -p "$BASE/releases"
+    if gh release download "$GH_TAG" --repo "$GH_REPO" --pattern "$PENGVIN_ASSET" --dir "$BASE/releases" >/dev/null 2>&1; then
+      cand="$BASE/releases/$PENGVIN_ASSET"
+      [ "$(sha256sum "$cand" | awk '{print $1}')" = "$PENGVIN_SHA256" ] && prebuilt=$cand
+    fi
+  fi
+
+  if [ -n "$prebuilt" ] && [ "$FORCE_BUILD" -ne 1 ]; then
+    log "Usando bundle prebuilt verificado (sin compilar): $prebuilt"
+    "$prebuilt" --version || die 'El binario prebuilt no arranca en este sistema (¿glibc?).'
+    if [ -d "$SRC_DIR/.git" ]; then
+      "$prebuilt" install --source "$SRC_DIR"
+    else
+      "$prebuilt" install
+    fi
+    [ -x "$PV_BIN" ] || die "No se instaló $PV_BIN"
+    "$PV_BIN" --version
+    log 'PengVIn instalado desde bundle prebuilt y verificado en host.'
+    return 0
+  fi
+
+  # 3) Build local (Ubuntu 24.04 / glibc 2.39)
   command -v git >/dev/null || die 'Falta git.'
   command -v distrobox >/dev/null || die 'Falta distrobox (SteamOS lo trae).'
   command -v podman >/dev/null || die 'Falta podman (SteamOS lo trae).'
-
-  mkdir -p "$BASE" "$SCRIPTS_DIR" "$LOGS_DIR" "$PV_BUILD_BASE"
+  mkdir -p "$PV_BUILD_BASE"
 
   if [ ! -d "$SRC_DIR/.git" ]; then
     git clone "$PENGVIN_REPO" "$SRC_DIR"
@@ -333,7 +380,7 @@ INNER
     log 'Limpiando artefactos de compilación (~10 GB)...'
     rm -rf "$PV_BUILD_BASE" "$PV_DATA/staging" "$PV_DATA/src"
   else
-    log "Contenedores y artefactos conservados (--keep-boxes)."
+    log 'Contenedores y artefactos conservados (--keep-boxes).'
   fi
   log 'PengVIn instalado y verificado en host.'
 }
@@ -469,6 +516,7 @@ while [ $# -gt 0 ]; do
     --clean-repack) CLEAN_REPACK=1; shift ;;
     --keep-boxes) KEEP_BOXES=1; shift ;;
     --force) FORCE=1; shift ;;
+    --force-build) FORCE_BUILD=1; shift ;;
     --min-free-gb)
       MIN_FREE_GB="${2:-}"; [ -n "$MIN_FREE_GB" ] || die '--min-free-gb requiere un número'; shift 2 ;;
     -h|--help) usage ;;
