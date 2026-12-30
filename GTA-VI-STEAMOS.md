@@ -1,6 +1,6 @@
 # GTA VI (Xbox Series Recompile) en SteamOS — Runbook completo
 
-> **Estado del documento:** 30 dic 2026. Trabajo **en curso**: rebuild de PengVIn en Ubuntu 24.04 compilando (`gtavi-pv-u24` activo) y descarga de Transmission al **~24 %** (~25 MB/s, ETA ~1 h). Automatización incluida en [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh). Repo: `SobusaDriver/gta-vi-steamos` (privado).
+> **Estado del documento:** 30 dic 2026. PengVIn **0.3.3 compilado en Ubuntu 24.04, verificado y corriendo nativo en SteamOS** (`pengvin 0.3.3`), FSR 4 instalado y config de RDNA2 aplicada. Queda esperar la descarga (**39,2 %**, ~56 min) e instalar el repack. Automatización en [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh). Repo: `SobusaDriver/gta-vi-steamos` (privado).
 >
 > **Aviso legal:** este runbook asume que usas una copia de GTA VI que posees legalmente. El repack de FitGirl, Americas Launcher/ViceLauncher/PengVIn y los recompiladores son proyectos comunitarios de terceros; Rockstar no ha publicado versión PC/Linux oficial a la fecha. Úsalo bajo tu responsabilidad y la ley de tu país.
 
@@ -39,11 +39,12 @@
 |---|---|
 | Espacio liberado | ✅ De 336 GB a **395–396 GB libres** (se borraron 61 GB de juegos) |
 | Transmission | ✅ 4.1.5 instalado, daemon activo (`systemd --user`), configurado, RPC probado |
-| Descarga | ⏳ **25,9 %** (41,0 GB de 158,3 GB), ~27,7 MB/s, ETA ~1 h; los 148 GiB ya están preasignados en `parts/` (232 GiB libres en total) |
+| Descarga | ⏳ **39,2 %** (62,1 GB de 158,3 GB), ~28,6 MB/s, ETA ~56 min; los 148 GiB ya están preasignados en `parts/` |
 | Decky | ✅ Actualizado a **v4.0.0** (servicio activo); falta confirmar UI tras reiniciar Steam |
 | Radicle + Rustup | ✅ En `$HOME`; seed oficial caído → fallback HTTPS firmado de oak |
 | Fuente PengVIn | ✅ Clonada en `~/Games/GTAVI/PengVIn`, HEAD `868b0c824a88` |
-| Build PengVIn | ⚠️ `install.sh` terminó (`EXIT:0`, 12m30s) pero el binario de Arch requiere **GLIBC_2.44** y SteamOS tiene **2.43** → no arranca en host. Corrección: rebuild en `pengvin-u24` (Ubuntu 24.04, glibc 2.39) **en curso** |
+| Build PengVIn | ✅ Rebuild en Ubuntu 24.04 (`pengvin-u24`, glibc 2.39) terminó (`Finished release ... 15m 25s`, `U24_BUILD_OK`); `pengvin 0.3.3` verificado en host, `current` apunta a la versión nueva; contenedores/artefactos borrados |
+| Config + FSR 4 | ✅ `--stage optimize` aplicado: `~/.config/PengVIn/config.toml` válido (`dry-run`: exit 13 por falta de juego, sin error de config) y DLLs FSR 4/FG en `~/.local/share/PengVIn/deps/fsr4` |
 | Script | ✅ `gta-vi-steamos-setup.sh` + este doc, versionados en repo GitHub privado |
 | Instalar repack | ⏳ Pendiente al 100 % de descarga |
 | Config PengVIn + optimizaciones | ⏳ Pendiente (sección 6) |
@@ -374,7 +375,7 @@ bash gta-vi-steamos-setup.sh --stage finish --clean-repack
 
 ## 6. Optimizaciones para RDNA2 / Steam Deck
 
-> Estado: la config de abajo la escribe `--stage optimize` del script (pendiente de ejecutar tras el rebuild). Todo es reversible desde `~/.config/PengVIn/config.toml` o el menú PengVIn en pausa; validar con `pengvin run --game ... --dry-run`.
+> Estado: **aplicada** por `--stage optimize` (30 dic). `pengvin run --dry-run` resolvió las claves y solo devolvió exit 13 (falta el juego); no hubo error de config. FSR 4/FG descargados en `~/.local/share/PengVIn/deps/fsr4`. Todo es reversible desde `~/.config/PengVIn/config.toml` o el menú PengVIn en pausa.
 
 Config base: copiar `config.example.toml` del repo a `~/.config/PengVIn/config.toml` y descomentar solo lo elegido. Claves y valores soportados vistos en `apps/pengvin/src/settings.rs`, `config.example.toml` y `crates/pengvin-game/src/graphics_settings.rs`:
 
@@ -460,17 +461,19 @@ Config base: copiar `config.example.toml` del repo a `~/.config/PengVIn/config.t
 - Decky actualizado a **v4.0.0**, `plugin_loader` activo/enabled.
 - Radicle 1.11.0 y Rustup/cargo 1.101 en `$HOME`.
 - Repo PengVIn clonado por HTTPS de oak (HEAD `868b0c824a88`).
-- `install.sh --update --installer` terminó (`EXIT:0`, `Finished release ... in 12m 30s`), pero el binario Arch no corre en host por **GLIBC_2.44**; detectado y documentado.
-- Script `gta-vi-steamos-setup.sh` creado (sintaxis validada) y documentación en `GTA-VI-STEAMOS.md`.
+- `install.sh --update --installer` terminó (`EXIT:0`, 12m30s) pero su binario Arch falló en host por **GLIBC_2.44**; documentado y resuelto con rebuild Ubuntu 24.04.
+- Rebuild `pengvin-u24`: `Finished release profile in 15m 25s`, `pengvin 0.3.3` verificado en host.
+- `pengvin install --source ~/Games/GTAVI/PengVIn` (sin `--staged`, que no actualiza el symlink `current`) → `current` apunta a `versions/868b0c824a88-26c7a96b` y arranca nativo.
+- Limpieza: `distrobox rm` de `pengvin` y `pengvin-u24`; borrados `pv-u24`, `staging`, `src` y versión Arch antigua → **245 GiB libres**.
+- `--stage optimize`: config RDNA2 escrita y validada; FSR 4 + FG DLLs instaladas.
+- Script `gta-vi-steamos-setup.sh` con magnet y repo GitHub privado (`SobusaDriver/gta-vi-steamos`).
 
 ### En curso / pendiente ⏳
-1. Terminar rebuild `gtavi-pv-u24` (Ubuntu 24.04 → glibc 2.39), verificar `pengvin --version` en host e instalar con `pengvin install --source ... --staged`.
-2. Borrar contenedores `pengvin` y `pengvin-u24` (`distrobox rm -f`), dejando solo el binario nativo.
-3. Esperar descarga al 100 % (~1 h restante al corte, **23,9 %**, ~25 MB/s).
-4. Instalar repack con `setup-alt.exe` bajo umu/Proton; verificar `game/game_scarlett_master.exe`; integrity check.
-5. `bash gta-vi-steamos-setup.sh --stage finish --clean-repack` → borra `parts/` + prefijo y valida config; confirmar ~208,8 GB solo de juego.
-6. `--stage optimize` + `pengvin setup fsr4`; primer warm-up; probar en portátil y dock.
-7. **Opcional:** shortcut de Game Mode para la WebUI de Transmission; artwork con SteamGridDB; desinstalar Transmission Flatpak al terminar la descarga (`flatpak uninstall --user com.transmissionbt.Transmission`).
+1. Esperar descarga al 100 % (~56 min restantes al corte, **39,2 %**, ~28,6 MB/s).
+2. Instalar repack con `setup-alt.exe` bajo umu/Proton; verificar `game/game_scarlett_master.exe`; integrity check.
+3. `bash gta-vi-steamos-setup.sh --stage finish --clean-repack` → borra `parts/` + prefijo (~148 GiB) y valida config; confirmar ~208,8 GiB solo de juego.
+4. Primer arranque de `pengvin gui` (warm-up de shaders 10+ min); probar en portátil y dock; ajustar FSR/FG en el menú de pausa si hace falta.
+5. **Opcional:** shortcut de Game Mode para la WebUI de Transmission; artwork con SteamGridDB; desinstalar Transmission Flatpak y los 981 MiB de `.var/app` al terminar (`flatpak uninstall --user com.transmissionbt.Transmission`).
 
 ---
 
