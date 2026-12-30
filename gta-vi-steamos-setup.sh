@@ -330,8 +330,10 @@ INNER
     log 'Borrando contenedores de compilación (el runtime ya es nativo)...'
     distrobox rm -f "$PENGVIN_BOX" >/dev/null 2>&1 || true
     distrobox rm -f "$PENGVIN_OLD_BOX" >/dev/null 2>&1 || true
+    log 'Limpiando artefactos de compilación (~10 GB)...'
+    rm -rf "$PV_BUILD_BASE" "$PV_DATA/staging" "$PV_DATA/src"
   else
-    log "Contenedores conservados (--keep-boxes)."
+    log "Contenedores y artefactos conservados (--keep-boxes)."
   fi
   log 'PengVIn instalado y verificado en host.'
 }

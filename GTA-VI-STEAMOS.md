@@ -39,7 +39,7 @@
 |---|---|
 | Espacio liberado | ✅ De 336 GB a **395–396 GB libres** (se borraron 61 GB de juegos) |
 | Transmission | ✅ 4.1.5 instalado, daemon activo (`systemd --user`), configurado, RPC probado |
-| Descarga | ⏳ **23,9 %** (37,9 GB de 158,3 GB), ~25 MB/s, ETA ~1 h (último corte) |
+| Descarga | ⏳ **25,9 %** (41,0 GB de 158,3 GB), ~27,7 MB/s, ETA ~1 h; los 148 GiB ya están preasignados en `parts/` (232 GiB libres en total) |
 | Decky | ✅ Actualizado a **v4.0.0** (servicio activo); falta confirmar UI tras reiniciar Steam |
 | Radicle + Rustup | ✅ En `$HOME`; seed oficial caído → fallback HTTPS firmado de oak |
 | Fuente PengVIn | ✅ Clonada en `~/Games/GTAVI/PengVIn`, HEAD `868b0c824a88` |
@@ -76,9 +76,9 @@
   - `A Plague Tale: Innocence` (42 GB) desde Heroic → **378 GB**.
   - `The Callisto Protocol` (19 GB): carpeta huérfana sin ejecutable, no listada en Heroic → **396 GB**.
 - `flatpak update --user` (Heroic + runtimes) dejó **395 GB**.
-- Con descarga + build en marcha: **~242 GB libres** (el torrent preasigna espacio; el build suma `~/.local/share/PengVIn` + contenedor).
+- Con descarga + build en marcha: **232 GiB libres** al último corte (681 GiB usados): `parts/` ya reserva 148 GiB (descarga al 25,9 %), `pv-u24` 4,7 GiB, `PengVIn/staging` 5,5 GiB, `containers` 492 MiB, `.var/app` 981 MiB.
 
-**Cálculo del pico:** 147,4 GiB de repack (~158,3 GB decimales del torrent) + 208,8 GiB instalados ≈ **356 GB en el pico de instalación**. Con ~395 GB libres quedaban ~39 GB de margen para temporales; por eso se liberó espacio **antes** de empezar.
+**Cálculo del pico:** 147,4 GiB de repack + 208,8 GiB instalados ≈ **356 GiB en el pico de instalación**. Con ~395 GiB libres tras borrar juegos quedaban ~39 GiB de margen; tras limpiar artefactos de compilación (~10 GB) quedarán ~33 GiB durante la instalación y ~180 GiB tras borrar `parts/`. Por eso se liberó espacio **antes** de empezar.
 
 ---
 
@@ -361,7 +361,14 @@ bash gta-vi-steamos-setup.sh --stage finish --clean-repack
 - **Magnet incluido** en la variable `MAGNET` (hash `00d4fb…`). El script evita duplicar el torrent si ya está añadido.
 - Flags: `--stage`, `--wait-download`, `--clean-repack`, `--keep-boxes`, `--force`, `--min-free-gb N`.
 - `--stage all` = prep → torrent → pengvin → optimize → finish. El paso de `finish` espera a que instales el repack con el GUI (setup-alt.exe); si falta `game/game_scarlett_master.exe`, imprime las instrucciones y sale sin error.
-- El build usa el contenedor `pengvin-u24` (Ubuntu 24.04, glibc 2.39) para que el binario corra en SteamOS 2.43; al terminar borra `pengvin-u24` y el antiguo `pengvin` (salvo `--keep-boxes`).
+- El build usa el contenedor `pengvin-u24` (Ubuntu 24.04, glibc 2.39) para que el binario corra en SteamOS 2.43; al terminar borra `pengvin-u24`, el antiguo `pengvin` y los artefactos de compilación (`~/.local/share/pv-u24`, `~/.local/share/PengVIn/staging`, `~/.local/share/PengVIn/src`, ~10 GB) — salvo `--keep-boxes`.
+
+#### Presupuesto de espacio (importante)
+
+- Transmission, con `preallocation` activo, **reserva los 148 GiB del repack al empezar** (ficheros `.part` de 73+48+21 GiB): por eso el espacio libre cae de ~396 GiB a ~232 GiB aunque el progreso sea 25 %; no baja más durante la descarga.
+- Con free ~232 GiB: quitando artefactos de build (~10 GB) quedan ~242 GiB.
+- Instalado el juego (208,8 GiB): quedan **~33 GiB** de margen durante la instalación (suficiente pero justo; cerrar apps y usar `setup-alt.exe`).
+- Tras borrar el repack (148 GiB) quedan **~180 GiB** libres.
 
 ---
 
