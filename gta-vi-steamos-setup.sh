@@ -49,9 +49,9 @@ PENGVIN_OLD_BOX='pengvin'
 PENGVIN_REF="${PENGVIN_REF:-main}"
 STEAM_CFG_DIR=''
 GH_REPO='SobusaDriver/gta-vi-steamos'
-GH_TAG='pengvin-0.3.3-868b0c824a88'
-PENGVIN_ASSET='pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39'
-PENGVIN_SHA256='d5bd76fd75ee943f96dfc279726cd7caacb527da93c9f1228f7e46c10ca496fc'
+GH_TAG='pengvin-0.3.3-bleeding-cddec628'
+PENGVIN_ASSET='pengvin-0.3.3-bleeding-cddec628-linux-x86_64-glibc2.39'
+PENGVIN_SHA256='1bd5c207e88584771e86c5bfeea4744c66ffa573308e0446d984d58cf804d332'
 
 TR_APP='com.transmissionbt.Transmission'
 TR_CONFIG_DIR="$HOME/.config/transmission-daemon"
@@ -474,7 +474,6 @@ console = "series-s"
 skip_press_play = true
 splash = false
 fast_simulation = true
-fast_lighting = true
 
 [graphics]
 preset = "handheld"
