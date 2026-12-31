@@ -1,6 +1,6 @@
 # GTA VI (Xbox Series Recompile) en SteamOS — Runbook completo
 
-> **Estado del documento:** 30 dic 2026. PengVIn **0.3.3 compilado en Ubuntu 24.04, verificado y corriendo nativo en SteamOS** (`pengvin 0.3.3`), FSR 4 instalado y config de RDNA2 aplicada. Descarga completada al 100 %; queda instalar el repack (`setup.exe` en Modo Escritorio) y finalizar. Automatización en [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh). Repo: `SobusaDriver/gta-vi-steamos` (privado).
+> **Estado del documento:** 31 dic 2026. **Instalación completada y jugable en Legion Go S (Z2 Go)**: GTA VI descomprimido en `~/Games/GTAVI/game/` (208,8 GiB), repack borrado, PengVIn nativo con **RADV parcheado** y FSR 4, shortcut limpio en Steam, SimpleDeckyTDP instalado. Medido: warm-up de shaders ~5 min 20 s a 4,34 GHz (33 W, Tctl ~88 °C) y ~70 FPS en juego (~28–30 W). Repo: `SobusaDriver/gta-vi-steamos` (público).
 >
 > **Aviso legal:** este runbook asume que usas una copia de GTA VI que posees legalmente. El repack de FitGirl, Americas Launcher/ViceLauncher/PengVIn y los recompiladores son proyectos comunitarios de terceros; Rockstar no ha publicado versión PC/Linux oficial a la fecha. Úsalo bajo tu responsabilidad y la ley de tu país.
 
@@ -18,6 +18,7 @@
 8. [Troubleshooting](#8-troubleshooting)
 9. [Estado actual y pendientes](#9-estado-actual-y-pendientes)
 10. [Fuentes y enlaces](#10-fuentes-y-enlaces)
+11. [Actualización 31 dic 2026: cierre, bleeding edge y aprendizajes](#11-actualización-31-dic-2026-cierre-bleeding-edge-y-aprendizajes)
 
 ---
 
@@ -45,7 +46,7 @@
 | Fuente PengVIn | ✅ Clonada en `~/Games/GTAVI/PengVIn`, HEAD `868b0c824a88` |
 | Build PengVIn | ✅ Rebuild en Ubuntu 24.04 (`pengvin-u24`, glibc 2.39) terminó (`Finished release ... 15m 25s`, `U24_BUILD_OK`); `pengvin 0.3.3` verificado en host, `current` apunta a la versión nueva; contenedores/artefactos borrados |
 | Config + FSR 4 | ✅ `--stage optimize` aplicado: `~/.config/PengVIn/config.toml` válido (`dry-run`: exit 13 por falta de juego, sin error de config) y DLLs FSR 4/FG en `~/.local/share/PengVIn/deps/fsr4` |
-| Script | ✅ `gta-vi-steamos-setup.sh` + este doc, versionados en repo GitHub privado |
+| Script | ✅ `gta-vi-steamos-setup.sh` + este doc, versionados en repo GitHub público `SobusaDriver/gta-vi-steamos` |
 | Instalar repack | ⏳ Pendiente al 100 % de descarga |
 | Config PengVIn + optimizaciones | ⏳ Pendiente (sección 6) |
 
@@ -369,7 +370,7 @@ bash gta-vi-steamos-setup.sh --stage finish --clean-repack
 
 - **Magnet incluido** en la variable `MAGNET` (hash `00d4fb…`). El script evita duplicar el torrent si ya está añadido.
 - Flags: `--stage`, `--wait-download`, `--clean-repack`, `--keep-boxes`, `--force`, `--force-build`, `--min-free-gb N`.
-- **Bundle prebuilt:** `--stage pengvin` comprueba primero si `~/.local/share/PengVIn/current/pengvin` ya tiene el SHA-256 del release (`d5bd76…`), o si existe el asset en `~/Games/GTAVI/` / `~/Games/GTAVI/releases/` / `$PENGVIN_PREBUILT`, o si `gh` autenticado puede descargarlo del release privado. Solo compila en local si no encuentra el bundle (o con `--force-build`).
+- **Bundle prebuilt:** `--stage pengvin` comprueba primero si `~/.local/share/PengVIn/current/pengvin` ya tiene el SHA-256 del release (`d5bd76…`), o si existe el asset en `~/Games/GTAVI/` / `~/Games/GTAVI/releases/` / `$PENGVIN_PREBUILT`, o si `gh` autenticado puede descargarlo del release público. Solo compila en local si no encuentra el bundle (o con `--force-build`).
 - `--stage all` = prep → torrent → pengvin → optimize → finish. El paso de `finish` espera a que instales el repack con el GUI (setup-alt.exe); si falta `game/game_scarlett_master.exe`, imprime las instrucciones y sale sin error.
 - El build usa el contenedor `pengvin-u24` (Ubuntu 24.04, glibc 2.39) para que el binario corra en SteamOS 2.43; al terminar borra `pengvin-u24`, el antiguo `pengvin` y los artefactos de compilación (`~/.local/share/pv-u24`, `~/.local/share/PengVIn/staging`, `~/.local/share/PengVIn/src`, ~10 GB) — salvo `--keep-boxes`.
 
@@ -475,7 +476,7 @@ Config base: copiar `config.example.toml` del repo a `~/.config/PengVIn/config.t
 - `pengvin install --source ~/Games/GTAVI/PengVIn` (sin `--staged`, que no actualiza el symlink `current`) → `current` apunta a `versions/868b0c824a88-26c7a96b` y arranca nativo.
 - Limpieza: `distrobox rm` de `pengvin` y `pengvin-u24`; borrados `pv-u24`, `staging`, `src` y versión Arch antigua → **245 GiB libres**.
 - `--stage optimize`: config RDNA2 escrita y validada; FSR 4 + FG DLLs instaladas.
-- Script `gta-vi-steamos-setup.sh` con magnet y repo GitHub privado (`SobusaDriver/gta-vi-steamos`).
+- Script `gta-vi-steamos-setup.sh` con magnet y repo GitHub público (`SobusaDriver/gta-vi-steamos`).
 
 ### En curso / pendiente ⏳
 1. ~~Esperar descarga al 100 %~~ ✅ (158,3 GB completados; torrent en seeding).
@@ -497,6 +498,40 @@ Config base: copiar `config.example.toml` del repo a `~/.config/PengVIn/config.t
 - Radicle CLI installer: https://radicle.dev/install
 - Transmission Flatpak: `com.transmissionbt.Transmission` (Flathub)
 - Test comunitario Steam Deck OLED (Reddit r/GTA6PCRecomp): https://www.reddit.com/r/GTA6PCRecomp/comments/1yvi30j/
+
+---
+
+## 11. Actualización 31 dic 2026: cierre, bleeding edge y aprendizajes
+
+### 11.1 Instalación del repack que sí funcionó
+- **Descarga:** FitGirl #7381 completa; `fg-01..06.bin` verificados con `md5sum -c MD5/fitgirl-bins.md5` → **6/6 OK**. Los `Exit 253` y `ISDone.dll archive data corrupted` anteriores no eran corrupción de la descarga: venían de Wine/ISDone con poca RAM o workarounds (`WINE_LARGE_ADDRESS_AWARE=0`, casilla “Limit installer to 2 GB RAM”).
+- **Instalador GUI** en Escritorio murió a ~55 % (115,4 GiB) con pico de 13,1 GB de RAM y `Exit 253`.
+- **Vía buena: headless.** `gamescope --backend headless --xwayland-count 1 -w 1280 -h 800 -- ~/bin/umu-run setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS /DIR=Z:\home\deck\Games\GTAVI /LOG=...` con prefijo Wine nuevo (`~/Games/umu/gtavi-installer`), Proton Experimental y sin límite de RAM. Tardó ~5 h (~14–19 MB/s variables); el progreso fiable es `du`/`du -sh game/` (el log de Inno solo muestra el wrapper `_Redist`).
+- **Trampa final:** al terminar (02:47), QuickSFV.exe abrió una ventana “Finished” esperando clic y `dxwebsetup.exe` otra “Installing DirectX”; en headless nadie las ve y el instalador no vuelve. Se resolvió con `xdotool` sobre el Xwayland `:2` (`xdotool windowclose <win>`) y matando `dxwebsetup.exe`; entonces Inno terminó con **`INSTALLER_EXIT:0`**. Los redistributables Windows no hacen falta para PengVIn.
+- **Watcher** (`watch-finalize.sh`): detectó `INSTALLER_EXIT:0`, `game_scarlett_master.exe` y tamaño; borró `parts/` (148 GiB) y dejó **185 GB libres**.
+
+### 11.2 PengVIn: driver RADV y bleeding edge
+- **RADV parcheado:** no basta el binario; `pengvin run --dry-run` devuelve **exit 11** hasta ejecutar **`pengvin setup mesa`** (mesa-26.3.1) dentro de Distrobox Ubuntu 24.04 con `git build-essential pkg-config ninja-build glslang-tools make flex bison libxcb*-dev libx11-xcb-dev libxrandr-dev libwayland-dev python3-venv libexpat1-dev zlib1g-dev`. Resultado en `~/.local/share/PengVIn/deps/mesa-inst` (~25 MB); `fsr4` en `deps/fsr4`. Validación final: `pengvin run --game ~/Games/GTAVI/game --dry-run` → **exit 0**.
+- **Versiones:** `origin/main` se actualizó hasta `7bc48e7` (31 dic) y se instaló; los fixes de render nuevos (incluido **hair flashes**, VRR con FG, reflejos parpadeantes, carga de texturas) viven en el commit de la rama inestable **`8462b442ba75`** (28 dic), que comparte árbol con el hotfix `868b0c8` y añade 15 commits. El intento de fusionar encima los 8 commits de `main` (instalador/distribución) chocó en `app.slint`/`pick.slint`, `gui/mod.rs`, `setup/nvidia.rs`, `install.sh` y traducciones; para el runtime se eligió la vía coherente: rama `bleeding3` = **`8462b442` + `e296278`** (fix de warnings/AVX-512 IFMA), y todo el instalador/distribución de `main` queda integrado en este script/repo y en el asset prebuilt del release. Compilación en Ubuntu 24.04 con el toolchain Rust del host (`~/.cargo`, 1.101.0) y `cargo build --release --locked -p pengvin --no-default-features --features launcher`.
+- **`pengvin install --source ~/Games/GTAVI/PengVIn`** crea `versions/<commit>-<build>` y actualiza `current`; el shortcut de Steam apunta a `current/pengvin`, así que no hay que rehacerlo. La versión vieja se conserva para rollback.
+
+### 11.3 Steam: shortcut, permisos y arte
+- **Enlace limpio:** appid `4139931260` = `crc32(Exe + "Grand Theft Auto VI") | 0x80000000`, `Exe="/home/deck/.local/share/PengVIn/current/pengvin"`, `StartDir="/home/deck/Games/GTAVI/game"`, `LaunchOptions=run --config "/home/deck/.config/PengVIn/config.toml"`. Script: `add-steam-shortcut.py`.
+- **Crítico:** editar `shortcuts.vdf` con Steam parado. En Game Mode `steam-launcher.service` se autoarranca; el script lo enmascara (`systemctl --user mask --runtime`), para, edita y arranca. **El archivo debe quedar 755**: en 644 Steam lo resetea a vacío (se perdieron los 8 shortcuts existentes; se restauraron desde backup).
+- **Arte:** `grid/4139931260.png` y `4139931260p.png` = portada vertical **1200×1800** (póster completo “Claude Theft Auto” de FitGirl con Jensen Huang y FitGirl, recortado solo en los lados con toda la altura); `_hero.png`, `_logo.png`, `_icon.png` intactos. `set-gtavi-grid-art.sh` genera el vertical desde cualquier imagen (letterbox opcional; para portada se recorta a 2:3). El arte original está en `~/Games/GTAVI/steam-grid-backup/actual/`.
+
+### 11.4 Energía y rendimiento medido (Z2 Go, 33 W)
+- **SimpleDeckyTDP v1.0.8** en Decky Loader (instalar con `sudo 7z x SimpleDeckyTDP.zip -o~/homebrew/plugins && sudo systemctl restart plugin_loader`). Default del plugin: 12 W, CPU Boost off, EPP `balance_power`. Recomendado: **TDP 33 W**, **CPU Boost ON**, GPU `BALANCE` (200–2200 MHz), **EPP `performance`** al compilar shaders / `balance_power` o `balance_performance` al jugar.
+- **Antes (30 W, EPP balanceado):** 8 hilos a ~3,9 GHz, Tctl 94–100 °C, PPT 30–33 W → límite de potencia + térmico.
+- **Ahora (33 W, EPP performance):** shaders a **4,34 GHz** (máx. ~4,37), Tctl ~88 °C, PPT pico 40,7 W; warm-up **~5 min 20 s** (21.970 shaders planificados en 54 s; caché 0,7→1,5 GiB). El +11 % de reloj rinde ~10 % menos tiempo de compilación; en juego GPU-bound importa más el 1 % low. En juego: PPT ~28–30 W, Tctl 60–79 °C, **~70 FPS** reportados por el usuario (~100 FPS en menús/escenas ligeras).
+- **Pantalla:** `upscaler="fsr4"`, `upscaler_quality="balanced"`, `ray_tracing="off"`, **`frame_generation="off"`** (activarlo con `"fsr"` causó chispas/puntos blancos brillantes, bug documentado de FG en PengVIn 0.3.x), `menu_frame_rate="30"`, `preload="all"`, `keep_free="8G"`.
+- **FSR 4 Model en RDNA2 (sin FP8):** `Auto`, `INT8 (RDNA 2)` o `Lite`; **no `FP8`**. `Lite` prioriza FPS y suele reducir artefactos. El fix específico de “hair flashes” requiere el build con los commits inestables.
+- **Minimapa (GTA VI):** default de consola `Minimap = Dynamic`, `Compass = Off`; `Minimap & Compass (Dynamic)` es opcional.
+
+### 11.5 Limpieza final
+- Eliminados: repack (`parts/`), prefijo `~/Games/umu`, contenedores/imágenes Distrobox/Podman de build, target de compilación (~6 GB), Transmission Flatpak + daemon/config, inhibidor de suspensión, logs basura.
+- Conservados: `~/Games/GTAVI/game` (208,8 GiB), `PengVIn` fuente + `~/.local/share/PengVIn` runtime/deps, `~/Games/GTAVI/art`, backups de arte y logs.
+
 
 ---
 

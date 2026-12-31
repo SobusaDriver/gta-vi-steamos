@@ -6,26 +6,33 @@
 #   bash gta-vi-steamos-setup.sh [opciones]
 #
 # Opciones:
-#   --stage <prep|torrent|pengvin|optimize|finish|all>   Fase a ejecutar (por defecto: all)
+#   --stage <prep|torrent|pengvin|optimize|install|finish|decky|all>  Fase (por defecto: all)
 #   --wait-download        Espera a que Transmission termine la descarga (100 %)
 #   --clean-repack         En finish: borra parts/ sin preguntar (destructivo)
 #   --keep-boxes           No borra los contenedores Distrobox al terminar el build
 #   --force                Continúa aunque falte espacio o falle una comprobación
 #   --force-build          Ignora el bundle prebuilt del release y compila localmente
+#   --pengvin-ref <ref>    Rama/commit de PengVIn a compilar (por defecto: main)
 #   --min-free-gb <N>      Espacio libre mínimo antes de descargar (por defecto 360)
 #   -h, --help
 #
 # Orden de --stage all:
-#   1. prep      Auditoría, carpetas, backup de shortcuts.vdf, chequeo de espacio
+#   1. prep      Auditoría, carpetas, backup de shortcuts.vdf, inhibidor de suspensión y espacio
 #   2. torrent   Flatpak Transmission (daemon + systemd --user), settings, magnet, peers
-#   3. pengvin   Clona fuente firmada por hash, compila en Ubuntu 24.04 (glibc 2.39),
-#                verifica en host, instala en ~/.local/share/PengVIn y borra el contenedor
-#   4. optimize  Escribe ~/.config/PengVIn/config.toml para RDNA2/Steam Deck y baja FSR 4
-#   5. finish    Requiere ~/Games/GTAVI/game/game_scarlett_master.exe; borra el repack
+#   3. pengvin   Compila PengVIn en Ubuntu 24.04 (glibc 2.39), instala, construye el RADV
+#                parcheado (pengvin setup mesa) dentro del mismo contenedor y limpia artefactos
+#   4. optimize  Config RDNA2/handheld (FG off por defecto) + FSR 4 + validación dry-run
+#   5. finish    Exige juego completo, borra el repack, exige dry-run=0 y crea el shortcut de
+#                Steam (shortcuts.vdf con permisos 755, arte de librería, reinicio seguro)
+#   6. install   Opcional: verifica MD5 del repack y lanza el instalador FitGirl headless
+#                (gamescope virtual + umu/Proton Experimental) con watcher que finaliza y limpia
+#   7. decky     Opcional (pide sudo): instala SimpleDeckyTDP V1.0.8 en Decky Loader
 #
-# Requisitos: SteamOS con distrobox+podman+flatpak+git (ya vienen de fábrica).
+# Requisitos: SteamOS con distrobox+podman+flatpak+git (ya vienen de fábrica); curl, python3, 7z.
+# Aprendizajes Legion Go S (Z2 Go): el instalador FitGirl debe ir headless y sin límite de RAM;
+# los diálogos QuickSFV/dxwebsetup se atascan sin pantalla; el RADV de PengVIn se construye con
+# `pengvin setup mesa`; frame_generation=fsr produce chispas blancas en el pelo (usar off).
 # Legal: úsalo solo con una copia de GTA VI que poseas legalmente.
-
 set -euo pipefail
 
 # ---------------------------------------------------------------------------
@@ -34,11 +41,13 @@ set -euo pipefail
 MAGNET='magnet:?xt=urn:btih:00D4FB6A08723291E813E590AF693EA10214E3ED&dn=Grand+Theft+Auto+VI+%28v1.0.2.1+Xbox+Series+Recompile+%2B+Americas+Launcher%2C+MULTi13%29+%5BFitGirl+Repack%5D&tr=udp%3A%2F%2Fopentor.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.fnix.net%3A6969%2Fannounce&tr=udp%3A%2F%2Fevan.im%3A6969%2Fannounce&tr=udp%3A%2F%2Fmartin-gebhardt.eu%3A25%2Fannounce&tr=https%3A%2F%2Fshahidrazi.online%3A443%2Fannounce&tr=http%3A%2F%2Fwegkxfcivgx.ydns.eu%3A80%2Fannounce&tr=http%3A%2F%2Flucke.fenesisu.moe%3A6969%2Fannounce&tr=udp%3A%2F%2Fextracker.dahrkael.net%3A6969%2Fannounce&tr=https%3A%2F%2Ftracker.alaskantf.com%3A443%2Fannounce&tr=https%3A%2F%2Ftracker.qingwa.pro%3A443%2Fannounce&tr=udp%3A%2F%2Ftracker.playground.ru%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=http%3A%2F%2Ftracker.openbittorrent.com%3A80%2Fannounce&tr=udp%3A%2F%2Fopentracker.i2p.rocks%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969%2Fannounce&tr=udp%3A%2F%2Fcoppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.zer0day.to%3A1337%2Fannounce'
 
 PENGVIN_REPO='https://oak.radicle.garden/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b.git'
-PENGVIN_COMMIT='868b0c824a88fde6517187d9b02a0397a2e3ffbc'
+PENGVIN_COMMIT="${PENGVIN_COMMIT:-}"   # vacío = último commit de PENGVIN_REF
 PENGVIN_RID='rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b'
 PENGVIN_BOX='pengvin-u24'
 PENGVIN_IMAGE='docker.io/library/ubuntu:24.04'
 PENGVIN_OLD_BOX='pengvin'
+PENGVIN_REF="${PENGVIN_REF:-main}"
+STEAM_CFG_DIR=''
 GH_REPO='SobusaDriver/gta-vi-steamos'
 GH_TAG='pengvin-0.3.3-868b0c824a88'
 PENGVIN_ASSET='pengvin-0.3.3-868b0c824a88-linux-x86_64-glibc2.39'
@@ -93,6 +102,56 @@ magnet_hash() {
   printf '%s' "$MAGNET" | sed -nE 's/.*btih:([0-9a-fA-F]+).*/\1/p' | tr 'A-F' 'a-f'
 }
 
+ensure_keep_awake() {
+  if systemctl --user is-active --quiet gtavi-keep-awake 2>/dev/null; then return 0; fi
+  systemd-run --user --unit=gtavi-keep-awake --collect \
+    systemd-inhibit --what=idle:sleep:handle-lid-switch --who=gtavi-setup \
+    --why='Installing/configuring GTA VI (PengVIn)' --mode=block sleep infinity \
+    >/dev/null 2>&1 || warn 'No se pudo activar el inhibidor de suspensión.'
+}
+
+steam_config_dir() {
+  local d
+  for d in "$HOME"/.local/share/Steam/userdata/*/config; do
+    [ -d "$d" ] && [ -f "$d/shortcuts.vdf" ] && { printf '%s\n' "$d"; return 0; }
+  done
+  return 1
+}
+
+# Construye el RADV parcheado de PengVIn dentro de Distrobox (SteamOS es inmutable).
+ensure_radv_driver() {
+  local icd="$PV_DATA/deps/mesa-inst/share/vulkan/icd.d/radeon_icd.x86_64.json"
+  if [ -f "$icd" ] && "$PV_BIN" setup --dry-run 2>/dev/null | grep -q 'mesa.*current'; then
+    log 'RADV parcheado de PengVIn ya instalado y vigente.'
+    return 0
+  fi
+  [ -x "$PV_BIN" ] || die "PengVIn no está instalado en $PV_BIN"
+  command -v distrobox >/dev/null || die 'Falta distrobox para construir el RADV de PengVIn.'
+  if ! box_exists "$PENGVIN_BOX"; then
+    distrobox create --yes --name "$PENGVIN_BOX" --image "$PENGVIN_IMAGE" >/dev/null
+  fi
+  local deps="$SCRIPTS_DIR/_pengvin_mesa_deps.sh"
+  cat > "$deps" <<'DEPS'
+#!/usr/bin/env bash
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+sudo -n apt-get update -qq
+sudo -n apt-get install -y -qq --no-install-recommends \
+  build-essential git curl ca-certificates python3 python3-venv pkg-config ninja-build \
+  glslang-tools make flex bison libxcb1-dev libxcb-randr0-dev libx11-xcb-dev \
+  libxcb-dri3-dev libxcb-present-dev libxcb-shm0-dev libxcb-sync-dev libxshmfence-dev \
+  libxcb-xfixes0-dev libxrandr-dev libwayland-dev libexpat1-dev zlib1g-dev
+DEPS
+  chmod +x "$deps"
+  log 'Preparando dependencias de Mesa en el contenedor (apt)...'
+  distrobox enter -n "$PENGVIN_BOX" -- bash "$deps"
+  log 'Construyendo RADV parcheado de PengVIn (pengvin setup mesa; ~2 min)...'
+  distrobox enter -n "$PENGVIN_BOX" -- "$PV_BIN" setup mesa \
+    || die 'pengvin setup mesa falló; reintenta con red y espacio libres.'
+  [ -f "$icd" ] || die "No se encontró el ICD de RADV en $icd"
+  log 'RADV parcheado instalado y verificado.'
+}
+
 # ---------------------------------------------------------------------------
 # Fase 0: preparación
 # ---------------------------------------------------------------------------
@@ -108,6 +167,7 @@ stage_prep() {
   fi
 
   mkdir -p "$PARTS_DIR" "$LOGS_DIR" "$SCRIPTS_DIR"
+  ensure_keep_awake
   if [ ! -f "$BASE/shortcuts.vdf.bak" ]; then
     cp -n "$HOME"/.local/share/Steam/userdata/*/config/shortcuts.vdf "$BASE/shortcuts.vdf.bak" 2>/dev/null || true
   fi
@@ -279,6 +339,11 @@ stage_pengvin() {
   # 1) ¿Ya está instalado exactamente el binario del release?
   if [ -x "$PV_BIN" ] && [ "$(sha256sum "$PV_BIN" | awk '{print $1}')" = "$PENGVIN_SHA256" ]; then
     log "PengVIn del release ya instalado y verificado (sha256 OK): $("$PV_BIN" --version 2>/dev/null || echo 'no ejecuta')"
+    ensure_radv_driver
+    if [ "$KEEP_BOXES" -ne 1 ]; then
+      distrobox rm -f "$PENGVIN_BOX" >/dev/null 2>&1 || true
+      rm -rf "$PV_BUILD_BASE"
+    fi
     return 0
   fi
 
@@ -322,13 +387,17 @@ stage_pengvin() {
   mkdir -p "$PV_BUILD_BASE"
 
   if [ ! -d "$SRC_DIR/.git" ]; then
-    git clone "$PENGVIN_REPO" "$SRC_DIR"
+    git clone -q "$PENGVIN_REPO" "$SRC_DIR"
   fi
-  if ! git -C "$SRC_DIR" cat-file -e "$PENGVIN_COMMIT^{commit}" 2>/dev/null; then
-    git -C "$SRC_DIR" fetch -q origin
+  git -C "$SRC_DIR" fetch -q origin
+  if [ -n "$PENGVIN_COMMIT" ]; then
+    git -C "$SRC_DIR" checkout -q "$PENGVIN_COMMIT"
+    [ "$(git -C "$SRC_DIR" rev-parse HEAD)" = "$(git -C "$SRC_DIR" rev-parse "$PENGVIN_COMMIT")" ] || die "HEAD no coincide con $PENGVIN_COMMIT"
+  else
+    git -C "$SRC_DIR" checkout -q -B "build-$(printf '%s' "$PENGVIN_REF" | tr '/' '-')" "origin/$PENGVIN_REF" \
+      || die "No se pudo hacer checkout de origin/$PENGVIN_REF"
   fi
-  git -C "$SRC_DIR" checkout -q "$PENGVIN_COMMIT"
-  [ "$(git -C "$SRC_DIR" rev-parse HEAD)" = "$PENGVIN_COMMIT" ] || die "HEAD no coincide con $PENGVIN_COMMIT"
+  log "Compilando PengVIn ($PENGVIN_REF) en commit $(git -C "$SRC_DIR" rev-parse --short HEAD)..."
 
   local inner="$SCRIPTS_DIR/_pengvin_u24_build.sh"
   cat > "$inner" <<'INNER'
@@ -372,6 +441,7 @@ INNER
 
   [ -x "$PV_BIN" ] || die "No se instaló $PV_BIN"
   "$PV_BIN" --version
+  ensure_radv_driver
 
   if [ "$KEEP_BOXES" -ne 1 ]; then
     log 'Borrando contenedores de compilación (el runtime ya es nativo)...'
@@ -412,8 +482,11 @@ preset = "handheld"
 [display]
 upscaler = "fsr4"
 upscaler_quality = "balanced"
+# FSR4 en RDNA2: auto (AMD elige) / int8_rdna2 / lite / fp8 (no usar en RDNA2)
+# fsr4_model = "int8_rdna2"
 ray_tracing = "off"
-frame_generation = "fsr"
+# off evita las chispas blancas documentadas con Frame Generation en PengVIn 0.3.x
+frame_generation = "off"
 menu_frame_rate = "30"
 depth_of_field = false
 heat_haze = false
@@ -432,6 +505,7 @@ EOF
 
   log 'Descargando componentes FSR 4 (DLLs de AMD para PengVIn)...'
   "$PV_BIN" setup fsr4 || warn 'setup fsr4 falló; se puede reintentar luego con: pengvin setup fsr4'
+  ensure_radv_driver
 
   log 'Validando config con pengvin run --dry-run...'
   local out code
@@ -444,6 +518,7 @@ EOF
     0) log 'Config válida y juego detectado.' ;;
     13) log 'Config válida; el juego aún no está instalado (exit 13).' ;;
     2) die 'Config inválida (exit 2); revisa el output de dry-run.' ;;
+    11) die 'dry-run=11: falta el RADV parcheado (deps/mesa-inst). Corre --stage pengvin.' ;;
     *) warn "dry-run devolvió código $code; revisa el output." ;;
   esac
 }
@@ -451,6 +526,59 @@ EOF
 # ---------------------------------------------------------------------------
 # Fase 4: finalizar (solo tras instalar el repack manualmente)
 # ---------------------------------------------------------------------------
+stage_install() {
+  log 'Fase instalación: repack FitGirl headless (gamescope virtual + umu/Proton)'
+  local setup
+  setup=$(find "$PARTS_DIR" -maxdepth 2 -type f -name setup.exe 2>/dev/null | head -1)
+  [ -n "$setup" ] || die "No se encontró setup.exe dentro de $PARTS_DIR (¿descarga incompleta?)"
+  [ -x "$SCRIPTS_DIR/install-repack-headless.sh" ] || die "Falta $SCRIPTS_DIR/install-repack-headless.sh (copia los helpers del repo)."
+  [ -x "$SCRIPTS_DIR/watch-finalize.sh" ] || die "Falta $SCRIPTS_DIR/watch-finalize.sh (copia los helpers del repo)."
+
+  local md5file
+  md5file=$(find "$PARTS_DIR" -maxdepth 3 -type f -path '*/MD5/fitgirl-bins.md5' 2>/dev/null | head -1)
+  if [ -n "$md5file" ]; then
+    log "Verificando MD5 de los .bin del repack ($md5file)..."
+    (cd "$(dirname "$md5file")" && md5sum -c "$(basename "$md5file")") > "$LOGS_DIR/bins-md5.log" 2>&1 \
+      || die "MD5 de los .bin FALLÓ; no relances el instalador (re-descarga el repack). Log: $LOGS_DIR/bins-md5.log"
+    log 'MD5 de todos los .bin OK.'
+  else
+    warn 'No se encontró MD5/fitgirl-bins.md5; continúo sin verificación MD5.'
+  fi
+
+  ensure_keep_awake
+  : > "$LOGS_DIR/repack-install.log"; : > "$LOGS_DIR/finalize.log"
+  log 'Lanzando instalador silencioso en segundo plano (puede tardar 4-5 h)...'
+  systemd-run --user --unit=gtavi-repack-install --collect bash -c \
+    "$SCRIPTS_DIR/install-repack-headless.sh >> $LOGS_DIR/repack-install.log 2>&1; echo UNIT_EXIT:\$? >> $LOGS_DIR/repack-install.log"
+  systemd-run --user --unit=gtavi-finalize-watch --collect bash "$SCRIPTS_DIR/watch-finalize.sh"
+  log 'Instalador y watcher activos. Progreso: bash ~/Games/GTAVI/scripts/progress.sh --watch 15'
+  log 'Nota: en headless los diálogos finales de QuickSFV/dxwebsetup pueden atascarse; ver troubleshooting del runbook.'
+}
+
+stage_decky() {
+  log 'Fase Decky: SimpleDeckyTDP (TDP, EPP CPU/GPU, CPU boost, GPU)'
+  mkdir -p "$BASE/releases"
+  local tmp url
+  tmp=$(mktemp -d)
+  url=$(curl -fsSL https://api.github.com/repos/aarron-lee/SimpleDeckyTDP/releases/latest \
+    | python3 -c "import sys,json; d=json.load(sys.stdin); print([a['browser_download_url'] for a in d['assets'] if a['name']=='SimpleDeckyTDP.zip'][0])") \
+    || die 'No se pudo consultar el último release de SimpleDeckyTDP.'
+  curl -fsSL "$url" -o "$tmp/SimpleDeckyTDP.zip" || die 'No se pudo descargar SimpleDeckyTDP.'
+  log "Descargado: $url"
+  if sudo -n true 2>/dev/null; then
+    sudo 7z x -y "$tmp/SimpleDeckyTDP.zip" -o"$HOME/homebrew/plugins" >/dev/null
+    sudo systemctl restart plugin_loader.service
+    log 'SimpleDeckyTDP instalado y plugin_loader reiniciado.'
+  else
+    mkdir -p "$HOME/homebrew-plugins-staging"
+    7z x -y "$tmp/SimpleDeckyTDP.zip" -o"$HOME/homebrew-plugins-staging" >/dev/null
+    warn 'Se necesita tu contraseña de sudo una vez. Ejecuta en la Deck:'
+    printf '\n  sudo 7z x -y %s -o/home/deck/homebrew/plugins && sudo systemctl restart plugin_loader.service\n\n' "$tmp/SimpleDeckyTDP.zip"
+    log 'Luego: QAM -> Decky -> SimpleDeckyTDP. Valores recomendados Z2 Go: TDP 33 W, CPU Boost ON, EPP performance para compilar shaders / balance_power para jugar, GPU BALANCE.'
+  fi
+  rm -rf "$tmp"
+}
+
 stage_finish() {
   log 'Fase 4: finalización'
   if [ ! -f "$GAME_DIR/game_scarlett_master.exe" ]; then
@@ -458,12 +586,10 @@ stage_finish() {
 El juego todavía no está instalado en:
   $GAME_DIR/game_scarlett_master.exe
 
-Pasos manuales (instalador Windows del repack bajo Proton/umu, necesita pantalla):
-  1. Espera a que la descarga llegue al 100 % (o ejecuta con --wait-download).
-  2. Abre el instalador del repack (setup-alt.exe recomendado) con Proton/umu.
-  3. Instálalo en: $BASE  (debe quedar $GAME_DIR/game_scarlett_master.exe)
-  4. Pasa el integrity check del instalador.
-  5. Ejecuta de nuevo: bash $0 --stage finish --clean-repack
+Pasos:
+  1. Descarga FitGirl (stage torrent) y verifica MD5 de los .bin.
+  2. Lanza la instalación headless: bash $0 --stage install
+  3. Espera a que el watcher ejecute finish --clean-repack (o relánzalo tú).
 EOF
     return 0
   fi
@@ -490,17 +616,55 @@ EOF
     "$PV_BIN" run --game "$GAME_DIR" --dry-run >/dev/null 2>&1
     local code=$?
     set -e
-    [ "$code" -eq 0 ] && log 'PengVIn listo: config y juego validados.' || warn "dry-run devolvió $code"
+    if [ "$code" -eq 0 ]; then
+      log 'PengVIn listo: config, juego y RADV parcheado validados (dry-run=0).'
+    elif [ "$code" -eq 11 ]; then
+      warn 'dry-run=11: falta el RADV parcheado. Corre: bash $0 --stage pengvin (o pengvin setup mesa en Distrobox).'
+    else
+      warn "dry-run devolvió $code; revisa: $PV_BIN run --game $GAME_DIR --dry-run"
+    fi
   fi
+
+  # Shortcut limpio de Steam (shortcuts.vdf debe quedar 755 o Steam lo resetea)
+  local cfg=""
+  cfg=$(steam_config_dir 2>/dev/null || true)
+  if [ -n "$cfg" ] && [ -f "$SCRIPTS_DIR/add-steam-shortcut.py" ]; then
+    log 'Creando/actualizando shortcut "Grand Theft Auto VI" y arte en Steam...'
+    local masked=0
+    if systemctl --user is-active --quiet steam-launcher.service 2>/dev/null; then
+      systemctl --user mask --runtime steam-launcher.service >/dev/null 2>&1 && masked=1 || true
+      systemctl --user stop steam-launcher.service >/dev/null 2>&1 || true
+      local i
+      for i in $(seq 1 40); do
+        pgrep -x steam >/dev/null || pgrep -x steamwebhelper >/dev/null || break
+        sleep 1
+      done
+      sleep 3
+    fi
+    python3 "$SCRIPTS_DIR/add-steam-shortcut.py" || warn 'No se pudo escribir shortcuts.vdf.'
+    if [ "$masked" -eq 1 ]; then
+      systemctl --user unmask --runtime steam-launcher.service >/dev/null 2>&1 || true
+      systemctl --user start steam-launcher.service >/dev/null 2>&1 || true
+      sleep 2
+    fi
+  else
+    warn "Falta $SCRIPTS_DIR/add-steam-shortcut.py o shortcuts.vdf; añade el juego a Steam manualmente."
+  fi
+
+  systemctl --user stop gtavi-keep-awake 2>/dev/null || true
 
   cat <<EOF
 
 =====================================================================
-Listo. Lánzalo desde Steam (shortcut PengVIn) o directamente:
+Listo. Lánzalo desde Steam (shortcut "Grand Theft Auto VI") o:
   $PV_BIN gui
-Primer arranque: warm-up de shaders (10+ min en Z2 Go), no lo cierres.
-WebUI Transmission: http://127.0.0.1:9091/transmission/web/
-Para quitar Transmission al acabar: flatpak uninstall --user $TR_APP
+Primer arranque: warm-up de shaders (~5-10 min en Z2 Go); no lo cierres.
+SimpleDeckyTDP: TDP 33 W, CPU Boost ON, GPU BALANCE;
+  EPP performance al compilar shaders / balance_power para jugar.
+  FSR4 Model en RDNA2: Auto, INT8 (RDNA 2) o Lite (nunca FP8).
+  Si ves chispas blancas en el pelo: Frame Generation OFF (ya es el default del script).
+WebUI Transmission (si sigue instalado): http://127.0.0.1:9091/transmission/web/
+Para quitar Transmission: flatpak uninstall --user $TR_APP
 =====================================================================
 EOF
 }
@@ -517,6 +681,8 @@ while [ $# -gt 0 ]; do
     --keep-boxes) KEEP_BOXES=1; shift ;;
     --force) FORCE=1; shift ;;
     --force-build) FORCE_BUILD=1; shift ;;
+    --pengvin-ref)
+      PENGVIN_REF="${2:-}"; [ -n "$PENGVIN_REF" ] || die '--pengvin-ref requiere un valor'; shift 2 ;;
     --min-free-gb)
       MIN_FREE_GB="${2:-}"; [ -n "$MIN_FREE_GB" ] || die '--min-free-gb requiere un número'; shift 2 ;;
     -h|--help) usage ;;
@@ -536,6 +702,8 @@ case "$STAGE" in
   torrent) stage_torrent ;;
   pengvin) stage_pengvin ;;
   optimize) stage_optimize ;;
+  install) stage_install ;;
   finish) stage_finish ;;
-  *) die "Stage inválido: $STAGE (prep|torrent|pengvin|optimize|finish|all)" ;;
+  decky) stage_decky ;;
+  *) die "Stage inválido: $STAGE (prep|torrent|pengvin|optimize|install|finish|decky|all)" ;;
 esac
