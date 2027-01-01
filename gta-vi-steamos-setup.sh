@@ -13,6 +13,7 @@
 #   --force                Continúa aunque falte espacio o falle una comprobación
 #   --force-build          Ignora el bundle prebuilt del release y compila localmente
 #   --pengvin-ref <ref>    Rama/commit de PengVIn a compilar (por defecto: main)
+#   --clean-caches         En finish: borra cachés de shaders de PengVIn/Mesa/Steam antes de reiniciar
 #   --min-free-gb <N>      Espacio libre mínimo antes de descargar (por defecto 360)
 #   -h, --help
 #
@@ -75,6 +76,7 @@ CLEAN_REPACK=0
 KEEP_BOXES=0
 FORCE=0
 FORCE_BUILD=0
+CLEAN_CACHES=0
 MIN_FREE_GB=360
 
 # ---------------------------------------------------------------------------
@@ -551,7 +553,7 @@ stage_install() {
     "$SCRIPTS_DIR/install-repack-headless.sh >> $LOGS_DIR/repack-install.log 2>&1; echo UNIT_EXIT:\$? >> $LOGS_DIR/repack-install.log"
   systemd-run --user --unit=gtavi-finalize-watch --collect bash "$SCRIPTS_DIR/watch-finalize.sh"
   log 'Instalador y watcher activos. Progreso: bash ~/Games/GTAVI/scripts/progress.sh --watch 15'
-  log 'Nota: en headless los diálogos finales de QuickSFV/dxwebsetup pueden atascarse; ver troubleshooting del runbook.'
+  log 'El instalador headless cierra automáticamente los diálogos atascados de QuickSFV/dxwebsetup.'
 }
 
 stage_decky() {
@@ -567,7 +569,9 @@ stage_decky() {
   if sudo -n true 2>/dev/null; then
     sudo 7z x -y "$tmp/SimpleDeckyTDP.zip" -o"$HOME/homebrew/plugins" >/dev/null
     sudo systemctl restart plugin_loader.service
-    log 'SimpleDeckyTDP instalado y plugin_loader reiniciado.'
+    sleep 3
+    configure_decky_tdp
+    log 'SimpleDeckyTDP instalado, plugin_loader reiniciado y perfil TDP 33 W / boost / EPP performance aplicado.'
   else
     mkdir -p "$HOME/homebrew-plugins-staging"
     7z x -y "$tmp/SimpleDeckyTDP.zip" -o"$HOME/homebrew-plugins-staging" >/dev/null
@@ -576,6 +580,33 @@ stage_decky() {
     log 'Luego: QAM -> Decky -> SimpleDeckyTDP. Valores recomendados Z2 Go: TDP 33 W, CPU Boost ON, EPP performance para compilar shaders / balance_power para jugar, GPU BALANCE.'
   fi
   rm -rf "$tmp"
+}
+
+clean_shader_caches() {
+  log 'Borrando cachés de shaders (PengVIn, Mesa y Steam appid 4139931260)...'
+  local before
+  before=$(du -shc "$HOME/.cache/PengVIn" "$HOME"/.cache/mesa_shader_cache* "$HOME"/.cache/radv_builtin_shaders* \
+      "$HOME/.local/share/Steam/steamapps/shadercache/4139931260" 2>/dev/null | tail -1 | awk '{print $1}' || true)
+  rm -rf "$HOME/.cache/PengVIn" "$HOME"/.cache/mesa_shader_cache* "$HOME"/.cache/radv_builtin_shaders* \
+      "$HOME/.local/share/Steam/steamapps/shadercache/4139931260"
+  log "Cachés de shaders borradas (${before:-0})."
+}
+
+configure_decky_tdp() {
+  local s="$HOME/homebrew/settings/SimpleDeckyTDP/settings.json"
+  [ -f "$s" ] || return 0
+  python3 - "$s" <<'PYJSON' || warn 'No se pudo ajustar el perfil de SimpleDeckyTDP; configúralo en QAM.'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+prof = d.setdefault("tdpProfiles", {}).setdefault("default", {})
+prof["tdp"] = 33
+prof["cpuBoost"] = True
+prof["gpuMode"] = "BALANCE"
+prof.setdefault("powerControls", {}).setdefault("amd-pstate-epp", {})["epp"] = "performance"
+json.dump(d, open(p, "w"), indent=4)
+print("SimpleDeckyTDP: TDP 33 W, CPU Boost ON, EPP performance, GPU BALANCE")
+PYJSON
 }
 
 stage_finish() {
@@ -650,6 +681,7 @@ EOF
     warn "Falta $SCRIPTS_DIR/add-steam-shortcut.py o shortcuts.vdf; añade el juego a Steam manualmente."
   fi
 
+  if [ "$CLEAN_CACHES" -eq 1 ]; then clean_shader_caches; fi
   systemctl --user stop gtavi-keep-awake 2>/dev/null || true
 
   cat <<EOF
@@ -682,6 +714,7 @@ while [ $# -gt 0 ]; do
     --force-build) FORCE_BUILD=1; shift ;;
     --pengvin-ref)
       PENGVIN_REF="${2:-}"; [ -n "$PENGVIN_REF" ] || die '--pengvin-ref requiere un valor'; shift 2 ;;
+    --clean-caches) CLEAN_CACHES=1; shift ;;
     --min-free-gb)
       MIN_FREE_GB="${2:-}"; [ -n "$MIN_FREE_GB" ] || die '--min-free-gb requiere un número'; shift 2 ;;
     -h|--help) usage ;;

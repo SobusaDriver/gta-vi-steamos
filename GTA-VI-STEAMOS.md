@@ -518,7 +518,7 @@ Config base: copiar `config.example.toml` del repo a `~/.config/PengVIn/config.t
 ### 11.3 Steam: shortcut, permisos y arte
 - **Enlace limpio:** appid `4139931260` = `crc32(Exe + "Grand Theft Auto VI") | 0x80000000`, `Exe="/home/deck/.local/share/PengVIn/current/pengvin"`, `StartDir="/home/deck/Games/GTAVI/game"`, `LaunchOptions=run --config "/home/deck/.config/PengVIn/config.toml"`. Script: `add-steam-shortcut.py`.
 - **Crítico:** editar `shortcuts.vdf` con Steam parado. En Game Mode `steam-launcher.service` se autoarranca; el script lo enmascara (`systemctl --user mask --runtime`), para, edita y arranca. **El archivo debe quedar 755**: en 644 Steam lo resetea a vacío (se perdieron los 8 shortcuts existentes; se restauraron desde backup).
-- **Arte:** `grid/4139931260.png` y `4139931260p.png` = portada vertical **1200×1800** (póster completo “Claude Theft Auto” de FitGirl con Jensen Huang y FitGirl, recortado solo en los lados con toda la altura); `_hero.png`, `_logo.png`, `_icon.png` intactos. `set-gtavi-grid-art.sh` genera el vertical desde cualquier imagen (letterbox opcional; para portada se recorta a 2:3). El arte original está en `~/Games/GTAVI/steam-grid-backup/actual/`.
+- **Arte (corregido 31 dic):** `grid/<appid>.png` es la **wide capsule 920×430**, no una portada; poner ahí un vertical provoca la deformación extrema en “juegos recientes”. Queda `4139931260.png` = 920×430 con el póster completo “Claude Theft Auto” centrado sobre fondo blur, `4139931260p.png` = portada vertical 1200×1800 (recorte 2:3 solo en los lados) y `_hero.png` = 3840×1240 con el póster completo + fondo blur; `_logo.png`/`_icon.png` intactos. `set-gtavi-grid-art.sh` ya genera esos tres formatos. El arte original está en `~/Games/GTAVI/steam-grid-backup/actual/`.
 
 ### 11.4 Energía y rendimiento medido (Z2 Go, 33 W)
 - **SimpleDeckyTDP v1.0.8** en Decky Loader (instalar con `sudo 7z x SimpleDeckyTDP.zip -o~/homebrew/plugins && sudo systemctl restart plugin_loader`). Default del plugin: 12 W, CPU Boost off, EPP `balance_power`. Recomendado: **TDP 33 W**, **CPU Boost ON**, GPU `BALANCE` (200–2200 MHz), **EPP `performance`** al compilar shaders / `balance_power` o `balance_performance` al jugar.
@@ -531,6 +531,7 @@ Config base: copiar `config.example.toml` del repo a `~/.config/PengVIn/config.t
 ### 11.5 Limpieza final
 - Eliminados: repack (`parts/`), prefijo `~/Games/umu`, contenedores/imágenes Distrobox/Podman de build, target de compilación (~6 GB), Transmission Flatpak + daemon/config, inhibidor de suspensión, logs basura.
 - Conservados: `~/Games/GTAVI/game` (208,8 GiB), `PengVIn` fuente + `~/.local/share/PengVIn` runtime/deps, `~/Games/GTAVI/art`, backups de arte y logs.
+- Cachés borradas tras el build curado: `~/.cache/PengVIn` (2,5 GB), `~/.cache/mesa_shader_cache*` y `steamapps/shadercache/4139931260`; `frame_generation="off"`; SimpleDeckyTDP a 33 W/boost/performance. El script ofrece `--clean-caches` para repetir la limpieza en `finish`.
 
 
 ---

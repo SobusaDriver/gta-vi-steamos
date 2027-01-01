@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Add a clean 'Grand Theft Auto VI' non-Steam shortcut for PengVIn to Steam."""
-import os, shutil, struct, sys, zlib
+import os, shutil, struct, subprocess, sys, zlib
 
 HOME = os.path.expanduser("~")
 import glob as _glob
@@ -157,15 +157,36 @@ def main():
     assert check == data
     if not dry:
         os.makedirs(GRID, exist_ok=True)
-        art = [
-            ("_icon", "xbs_logo_150.png"),
-            ("p", "xbs_logo_store.png"),
-            ("", "xbs_splash.png"),
-            ("_hero", "xbs_splash.png"),
-            ("_logo", "xbs_logo_480.png"),
-        ]
-        for suffix, src in art:
-            shutil.copyfile(os.path.join(GAME, src), os.path.join(GRID, f"{appid}{suffix}.png"))
+        splash = os.path.join(GAME, "xbs_splash.png")
+        icon = os.path.join(GAME, "xbs_logo_150.png")
+        logo = os.path.join(GAME, "xbs_logo_480.png")
+        out_wide = os.path.join(GRID, f"{appid}.png")      # wide capsule 920x430
+        out_port = os.path.join(GRID, f"{appid}p.png")     # portrait 1200x1800
+        out_hero = os.path.join(GRID, f"{appid}_hero.png") # hero 3840x1240
+        gen = False
+        if shutil.which("ffmpeg"):
+            try:
+                subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", splash,
+                    "-filter_complex",
+                    "[0:v]split=2[bg][fg];[bg]scale=920:430:force_original_aspect_ratio=increase,crop=920:430,boxblur=25:2,eq=brightness=-0.12[bgb];[fg]scale=920:430:force_original_aspect_ratio=decrease[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2",
+                    "-frames:v", "1", out_wide], check=True)
+                subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", splash,
+                    "-vf", "scale=1200:1800:force_original_aspect_ratio=increase,crop=1200:1800",
+                    "-frames:v", "1", out_port], check=True)
+                subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", splash,
+                    "-filter_complex",
+                    "[0:v]split=2[bg][fg];[bg]scale=3840:1240:force_original_aspect_ratio=increase,crop=3840:1240,boxblur=60:3,eq=brightness=-0.12[bgb];[fg]scale=3840:1240:force_original_aspect_ratio=decrease[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2",
+                    "-frames:v", "1", out_hero], check=True)
+                gen = True
+            except Exception:
+                gen = False
+        if not gen:
+            # Fallback sin ffmpeg: al menos respeta el rol de cada slot
+            shutil.copyfile(splash, out_wide)
+            shutil.copyfile(splash, out_port)
+            shutil.copyfile(splash, out_hero)
+        shutil.copyfile(icon, os.path.join(GRID, f"{appid}_icon.png"))
+        shutil.copyfile(logo, os.path.join(GRID, f"{appid}_logo.png"))
         shutil.copyfile(VDF, VDF + ".bak.pengvin")
         tmp = VDF + ".tmp"
         with open(tmp, "wb") as f:

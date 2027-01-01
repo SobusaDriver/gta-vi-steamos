@@ -8,12 +8,12 @@ Runbook y script para ejecutar **GTA VI (dump/recompilación Xbox Series v1.0.2.
 
 - [`GTA-VI-STEAMOS.md`](GTA-VI-STEAMOS.md) — runbook completo: hardware, decisiones, procedimiento, optimizaciones RDNA2, Steam/Decky, troubleshooting y estado.
 - [`gta-vi-steamos-setup.sh`](gta-vi-steamos-setup.sh) — automatización en la Deck por stages: `prep`, `torrent`, `pengvin`, `optimize`, `install`, `finish`, `decky`, `all`.
-- [`install-repack-headless.sh`](install-repack-headless.sh) — lanza `setup.exe` de FitGirl **headless** (`gamescope --backend headless` + `umu-run` + Proton Experimental + `/VERYSILENT`).
+- [`install-repack-headless.sh`](install-repack-headless.sh) — lanza `setup.exe` de FitGirl **headless** (`gamescope --backend headless` + `umu-run` + Proton Experimental + `/VERYSILENT`) y cierra automáticamente los diálogos atascados de QuickSFV (`Finished`) y `dxwebsetup`.
 - [`watch-finalize.sh`](watch-finalize.sh) — watcher post-instalación: comprueba `INSTALLER_EXIT:0`, `game_scarlett_master.exe` y tamaño >190 GiB, limpia el repack y ejecuta `finish`.
 - [`progress.sh`](progress.sh) — monitor de progreso/velocidad/ETA por SSH.
 - [`launch-repack-installer.sh`](launch-repack-installer.sh) — alternativa GUI del instalador FitGirl en Modo Escritorio.
 - [`add-steam-shortcut.py`](add-steam-shortcut.py) — crea/actualiza el shortcut no-Steam **“Grand Theft Auto VI”** en `shortcuts.vdf` (con permisos 755) y su arte en `grid/`.
-- [`set-gtavi-grid-art.sh`](set-gtavi-grid-art.sh) — convierte una imagen al arte vertical 1200×1800 del shortcut (recorte lateral, sin barras).
+- [`set-gtavi-grid-art.sh`](set-gtavi-grid-art.sh) — genera el arte del shortcut con el aspecto correcto por slot: wide `920×430` y hero `3840×1240` con la imagen completa sobre fondo blur, y portada vertical `1200×1800` con recorte 2:3.
 - [`PENGVIN-LICENSE`](PENGVIN-LICENSE) y [`PENGVIN-THIRD-PARTY.md`](PENGVIN-THIRD-PARTY.md) — GPL-3.0-or-later y avisos de terceros.
 
 ## Estado verificado (Legion Go S, SteamOS 3.9.10)
@@ -21,7 +21,7 @@ Runbook y script para ejecutar **GTA VI (dump/recompilación Xbox Series v1.0.2.
 - **Juego:** `~/Games/GTAVI/game/` con **208,8 GiB** (110 archivos) y `game_scarlett_master.exe`; repack FitGirl borrado.
 - **PengVIn:** binario nativo glibc 2.39 instalado en `~/.local/share/PengVIn/versions/...` con `current` apuntando al build; **RADV parcheado (`mesa-26.3.1`)** en `deps/mesa-inst`, FSR 4 en `deps/fsr4`; `pengvin run --game ~/Games/GTAVI/game --dry-run` → **exit 0**.
 - **Steam:** shortcut “Grand Theft Auto VI” (appid `4139931260`) con arte propio;
-- **SimpleDeckyTDP:** instalado v1.0.8.
+- **SimpleDeckyTDP:** instalado v1.0.8; el stage `decky` deja el perfil en TDP 33 W, CPU Boost ON, EPP performance, GPU BALANCE (ajustable en QAM).
 - **Métricas reales Z2 Go:** warm-up de shaders **~5 min 20 s** con 8 hilos a **4,34 GHz**, TDP 33 W, PPT ~40 W pico, Tctl ~88 °C. En juego: **~70 FPS reportados por el usuario**, ~28–30 W, Tctl ~60–79 °C (el log de título marcó ~100 FPS en escenas ligeras/menú).
 - **Espacio:** ~183 GB libres tras limpiar repack, prefijo umu y contenedores.
 
@@ -57,13 +57,13 @@ ssh deck@steamdeck.local 'bash ~/Games/GTAVI/scripts/progress.sh --watch 15'
 # 3. PengVIn + RADV parcheado + FSR4 + config + shortcut Steam
 ssh deck@steamdeck.local 'bash ~/Games/GTAVI/scripts/gta-vi-steamos-setup.sh --stage pengvin'
 ssh deck@steamdeck.local 'bash ~/Games/GTAVI/scripts/gta-vi-steamos-setup.sh --stage optimize'
-ssh deck@steamdeck.local 'bash ~/Games/GTAVI/scripts/gta-vi-steamos-setup.sh --stage finish --clean-repack'
+ssh deck@steamdeck.local 'bash ~/Games/GTAVI/scripts/gta-vi-steamos-setup.sh --stage finish --clean-repack --clean-caches'
 
 # 4. Opcional: plugin TDP/EPP en Decky
 ssh -t deck@steamdeck.local 'bash ~/Games/GTAVI/scripts/gta-vi-steamos-setup.sh --stage decky'
 ```
 
-Flags: `--stage <fase>`, `--wait-download`, `--clean-repack`, `--keep-boxes`, `--force`, `--force-build`, `--pengvin-ref <rama|commit>` (por defecto `main`), `--min-free-gb N`, `-h`.
+Flags: `--stage <fase>`, `--wait-download`, `--clean-repack`, `--clean-caches` (borra cachés de shaders PengVIn/Mesa/Steam en `finish`), `--keep-boxes`, `--force`, `--force-build`, `--pengvin-ref <rama|commit>` (por defecto `main`), `--min-free-gb N`, `-h`.
 
 ## Lo aprendido (resumen)
 
@@ -97,8 +97,8 @@ Flags: `--stage <fase>`, `--wait-download`, `--clean-repack`, `--keep-boxes`, `-
 - Editar `shortcuts.vdf` **solo con Steam parado**. En Game Mode `steam-launcher.service` se autoarranca: el script lo enmascara (`systemctl --user mask --runtime`), lo para, edita y lo vuelve a arrancar.
 - **`shortcuts.vdf` debe quedar con permisos 755**: si queda 644, Steam lo resetea a vacío (perdiendo también los shortcuts existentes).
 - El appid de un shortcut no-Steam se calcula con `crc32(Exe + AppName) | 0x80000000`; aquí `4139931260` para “Grand Theft Auto VI”.
-- Arte en `~/.local/share/Steam/userdata/<id>/config/grid/`: `4139931260.png` y `4139931260p.png` (portada vertical 600×900 recomendada; se puede 1200×1800), `_hero.png` (3840×1240), `_logo.png`, `_icon.png`.
-- Para una imagen arbitraria: `bash set-gtavi-grid-art.sh /ruta/imagen.jpg --apply` (recorta los lados manteniendo toda la altura, sin líneas negras).
+- Arte en `~/.local/share/Steam/userdata/<id>/config/grid/`: **`4139931260.png` = wide capsule 920×430**, **`4139931260p.png` = portada vertical 1200×1800**, `_hero.png` = 3840×1240, `_logo.png`, `_icon.png`. Poner una imagen vertical en `.png` la deforma en la fila de juegos recientes.
+- Para una imagen arbitraria: `bash set-gtavi-grid-art.sh /ruta/imagen.jpg --apply` (wide y hero con imagen completa sobre fondo blur; portada vertical con recorte 2:3).
 
 ## Hardware de referencia
 
