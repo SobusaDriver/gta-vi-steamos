@@ -25,12 +25,13 @@ Runbook y script para ejecutar **GTA VI (dump/recompilación Xbox Series v1.0.2.
 - **Métricas reales Z2 Go:** warm-up de shaders **~5 min 20 s** con 8 hilos a **4,34 GHz**, TDP 33 W, PPT ~40 W pico, Tctl ~88 °C. En juego: **~70 FPS reportados por el usuario**, ~28–30 W, Tctl ~60–79 °C (el log de título marcó ~100 FPS en escenas ligeras/menú).
 - **Espacio:** ~183 GB libres tras limpiar repack, prefijo umu y contenedores.
 
-## Release del binario bleeding edge
+## Release del binario curado (recomendado)
 
-- Tag: **`pengvin-0.3.3-bleeding-cddec628`** (repo público).
-- Asset: `pengvin-0.3.3-bleeding-cddec628-linux-x86_64-glibc2.39` (439.730.056 bytes, ELF x86-64 glibc 2.39).
-- SHA-256: `1bd5c207e88584771e86c5bfeea4744c66ffa573308e0446d984d58cf804d332`.
-- Base: rama inestable `8462b442ba75` (28 dic: hair flashes, VRR+FG, carga de texturas, reflejos) + `e296278` (warnings/AVX-512 IFMA). Compilado en Ubuntu 24.04 (Rust 1.101.0) y probado en Legion Go S (SteamOS 3.9.10) con RADV parcheado y FSR4. El stage `pengvin` lo descarga con `gh` si no está local, o compila `--pengvin-ref main` con `--force-build`.
+- Tag: **`pengvin-0.3.3-curated-aabb0e04`** (repo público).
+- Asset: `pengvin-0.3.3-curated-aabb0e04-linux-x86_64-glibc2.39` (484.669.264 bytes, ELF x86-64 glibc 2.39).
+- SHA-256: `04789ccd3cbd9dcc6b0b21d853623100e498b9a34d83b9e5a2d42bc0da71614f`.
+- Base estable `7bc48e7` (0.3.3 main) + solo parches relevantes: `04279a08` (texturas AMD 16/24 GB), `f61abcff` (pelo al sol / reflejos de hojas) y parte GPU de `8462b442` (hair flashes/reflejos/VRR). Sin mods, experimentos, dstorage, Nouveau/NVK ni los cambios de memoria del bleeding. Incluye RADV parcheado recompilado; probado en Legion Go S (SteamOS 3.9.10) con dry-run=0.
+- Release previo bleeding (`pengvin-0.3.3-bleeding-cddec628`) disponible para pruebas, pero el instalador usa el curado. El stage `pengvin` lo descarga con `gh` si no está local, o compila `--pengvin-ref main` con `--force-build`.
 
 ## Uso rápido (Deck, usuario `deck`)
 

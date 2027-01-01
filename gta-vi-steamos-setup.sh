@@ -49,9 +49,9 @@ PENGVIN_OLD_BOX='pengvin'
 PENGVIN_REF="${PENGVIN_REF:-main}"
 STEAM_CFG_DIR=''
 GH_REPO='SobusaDriver/gta-vi-steamos'
-GH_TAG='pengvin-0.3.3-bleeding-cddec628'
-PENGVIN_ASSET='pengvin-0.3.3-bleeding-cddec628-linux-x86_64-glibc2.39'
-PENGVIN_SHA256='1bd5c207e88584771e86c5bfeea4744c66ffa573308e0446d984d58cf804d332'
+GH_TAG='pengvin-0.3.3-curated-aabb0e04'
+PENGVIN_ASSET='pengvin-0.3.3-curated-aabb0e04-linux-x86_64-glibc2.39'
+PENGVIN_SHA256='04789ccd3cbd9dcc6b0b21d853623100e498b9a34d83b9e5a2d42bc0da71614f'
 
 TR_APP='com.transmissionbt.Transmission'
 TR_CONFIG_DIR="$HOME/.config/transmission-daemon"
